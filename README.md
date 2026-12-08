@@ -1,3 +1,0 @@
-# Worldbox
-
-Created with ZiptoGit.
