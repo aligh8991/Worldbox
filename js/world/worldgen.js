@@ -1,15 +1,19 @@
-/* world/worldgen.js - turns (preset, seed) into a filled WB.World. Same input = same world. */
+/* world/worldgen.js - turns (preset, seed) into a filled WB.World. Same input = same world.
+   Each seed also bends the preset a little (feature size, sea level), so maps differ. */
 (function () {
   const C = WB.Config, T = WB.T, U = WB.Util, N = WB.Noise, clamp = U.clamp;
+  const isHigh = t => t === T.MOUNTAIN || t === T.SNOW || t === T.HILL;
 
   WB.WorldGen = {
-    generate(presetId, seedStr) {
+    generate(presetId, seedStr, attempt) {
       const seed = U.hashString(String(seedStr));
       if (presetId === 'random') {
         const ids = Object.keys(WB.Presets).filter(k => k !== 'random');
         presetId = ids[(U.rng(seed)() * ids.length) | 0];
       }
-      const p = WB.Presets[presetId], size = C.WORLD_SIZE;
+      const base = WB.Presets[presetId], jr = U.rng(seed ^ 0xabcdef);
+      const p = Object.assign({}, base, { scale: base.scale * (0.8 + jr() * 0.5), sea: base.sea + (jr() - 0.5) * 0.05 });
+      const size = C.WORLD_SIZE;
       WB.World.create(size);
       const tiles = WB.World.tiles;
       const nH = N.create(seed), nM = N.create(seed ^ 0x9e3779b9);
@@ -44,7 +48,37 @@
           tiles[y * size + x] = t;
         }
       }
+      let mountains = 0;
+      for (let i = 0; i < tiles.length; i++) if (tiles[i] === T.MOUNTAIN) mountains++;
+      if (mountains < 300 && (attempt || 0) < 3) return this.generate(presetId, seedStr + '*', (attempt || 0) + 1); // rare flat world: same seed always retries the same way
+      this.placeVolcanoes(p.volcanoes || 0, seed);
       return presetId;
+    },
+
+    placeVolcanoes(count, seed) { // on inland mountain tops, spaced apart
+      const W = WB.World, size = W.size, r = U.rng(seed ^ 0x51ed), inner = [], loose = [], picks = [];
+      for (let y = 6; y < size - 6; y += 2) for (let x = 6; x < size - 6; x += 2) {
+        if (W.tiles[y * size + x] !== T.MOUNTAIN) continue;
+        loose.push({ x, y }); // any mountain tile, used when no wide range exists
+        if (isHigh(W.get(x + 3, y)) && isHigh(W.get(x - 3, y)) && isHigh(W.get(x, y + 3)) && isHigh(W.get(x, y - 3))) inner.push({ x, y });
+      }
+      const cand = inner.length >= count ? inner : loose;
+      for (let i = 0; i < 400 && picks.length < count && cand.length; i++) {
+        const c = cand[(r() * cand.length) | 0];
+        if (picks.every(p => Math.hypot(p.x - c.x, p.y - c.y) > 45)) picks.push(c);
+      }
+      for (const p of picks) this.buildVolcano(p.x, p.y, 5 + ((r() * 3) | 0));
+    },
+
+    buildVolcano(x, y, R) { // lava crater, mountain cone, hill skirt
+      const W = WB.World;
+      W.forCircle(x, y, R + 1, (tx, ty) => {
+        const wob = ((((tx * 73856093) ^ (ty * 19349663)) & 15) / 16 - 0.5) * 1.4;
+        const d = Math.hypot(tx - x, ty - y) + wob;
+        if (d < 1.6) W.set(tx, ty, T.LAVA);
+        else if (d < R * 0.55) W.set(tx, ty, T.MOUNTAIN);
+        else if (d < R && W.get(tx, ty) !== T.LAVA) W.set(tx, ty, T.HILL);
+      });
     }
   };
 })();
