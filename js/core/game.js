@@ -13,7 +13,7 @@ WB.Game = {
     WB.WorldGen.generate(preset, seed);
     WB.State.seed = seed;
     WB.UI.setSeed(seed);
-    WB.Fire.reset(); WB.Fx.clear();
+    WB.Fire.reset(); WB.Volcano.reset(); WB.Fx.clear();
     WB.Renderer.newWorld();
     WB.Camera.fitWorld();
   },

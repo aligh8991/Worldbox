@@ -35,7 +35,7 @@ WB.Input = {
     WB.State.cursor = { x: p.x, y: p.y, show: true };
     if (this.pointers.size >= 2) { this.painting = false; this.panning = false; this.startPinch(); return; }
     const t = this.tool();
-    if (e.button === 1 || e.button === 2 || (t && t.type === 'pan')) { this.panning = true; return; }
+    if (e.button === 1 || e.button === 2 || !t) { this.panning = true; return; }
     this.painting = true; this.holdAcc = 0;
     this.last = this.toTile(p);
     this.use(this.last);
