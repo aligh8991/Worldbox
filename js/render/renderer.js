@@ -1,111 +1,168 @@
 /* render/renderer.js - draws the world. Tiles are cached per chunk on small off-screen
-   canvases (1 px per tile) and scaled up without smoothing for the pixel look. */
-WB.Renderer = {
-  canvas: null, ctx: null, mm: null, mmCtx: null, mmBase: null, mmBaseCtx: null,
-  dpr: 1, w: 0, h: 0, chunkCanvases: [], img: null, lastMM: 0,
+   canvases (1 px per tile) and scaled up without smoothing for the pixel look.
+   Chunks with water, lava or fire keep 4 animation frames; lava and fire also get a glow
+   layer that is drawn over the night tint. */
+(function () {
+  const WAVE = [-6, -3, 0, 4, 8, 4, 0, -3];
+  const LAVAW = [-34, -14, 10, 30, 42, 30, 10, -14];
+  const FIREW = [-25, 0, 25, 45, 20, -10, 35, 5];
 
-  init() {
-    const C = WB.Config;
-    this.canvas = document.getElementById('game');
-    this.ctx = this.canvas.getContext('2d');
-    this.mm = document.getElementById('minimap');
-    this.mmCtx = this.mm.getContext('2d');
-    this.mmBase = document.createElement('canvas');
-    this.mmBase.width = this.mmBase.height = C.MINIMAP_SIZE;
-    this.mmBaseCtx = this.mmBase.getContext('2d');
-    this.img = this.ctx.createImageData(C.CHUNK, C.CHUNK);
-    window.addEventListener('resize', () => this.resize());
-    this.resize();
-  },
-  resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, WB.Config.MAX_DPR);
-    this.w = window.innerWidth; this.h = window.innerHeight;
-    this.canvas.width = Math.round(this.w * this.dpr);
-    this.canvas.height = Math.round(this.h * this.dpr);
-    WB.Camera.resize(this.w, this.h);
-  },
-  newWorld() {
-    this.chunkCanvases = new Array(WB.World.chunks * WB.World.chunks).fill(null);
-    this.lastMM = 0;
-  },
+  WB.Renderer = {
+    canvas: null, ctx: null, mm: null, mmCtx: null, mmBase: null, mmBaseCtx: null,
+    dpr: 1, w: 0, h: 0, chunkData: [], img: null, glowImg: null, lastMM: 0,
 
-  renderChunk(cx, cy) {
-    const C = WB.Config.CHUNK, W = WB.World, T = WB.T, COL = WB.TILE_COLORS, size = W.size;
-    const idx = cy * W.chunks + cx, d = this.img.data;
-    let cv = this.chunkCanvases[idx];
-    if (!cv) { cv = this.chunkCanvases[idx] = document.createElement('canvas'); cv.width = cv.height = C; }
-    for (let ly = 0; ly < C; ly++) {
-      for (let lx = 0; lx < C; lx++) {
-        const x = cx * C + lx, y = cy * C + ly, o = (ly * C + lx) * 4;
-        if (x >= size || y >= size) { d[o + 3] = 0; continue; }
-        const t = W.tiles[y * size + x], c = COL[t];
-        const hs = ((x * 73856093) ^ (y * 19349663)) & 7; // stable per-tile shade
-        let sh = (hs - 3) * 3;
-        if (t === T.WATER || t === T.DEEP) sh = (hs - 3) * 2;
-        else if (t === T.FIRE) sh = (Math.random() * 70 - 25) | 0;
-        d[o] = c[0] + sh; d[o + 1] = c[1] + sh; d[o + 2] = c[2] + sh; d[o + 3] = 255; // clamped array
+    init() {
+      const C = WB.Config;
+      this.canvas = document.getElementById('game');
+      this.ctx = this.canvas.getContext('2d');
+      this.mm = document.getElementById('minimap');
+      this.mmCtx = this.mm.getContext('2d');
+      this.mmBase = document.createElement('canvas');
+      this.mmBase.width = this.mmBase.height = C.MINIMAP_SIZE;
+      this.mmBaseCtx = this.mmBase.getContext('2d');
+      this.img = this.ctx.createImageData(C.CHUNK, C.CHUNK);
+      this.glowImg = this.ctx.createImageData(C.CHUNK, C.CHUNK);
+      window.addEventListener('resize', () => this.resize());
+      this.resize();
+    },
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, WB.Config.MAX_DPR);
+      this.w = window.innerWidth; this.h = window.innerHeight;
+      this.canvas.width = Math.round(this.w * this.dpr);
+      this.canvas.height = Math.round(this.h * this.dpr);
+      WB.Camera.resize(this.w, this.h);
+    },
+    newWorld() {
+      this.chunkData = new Array(WB.World.chunks * WB.World.chunks).fill(null);
+      this.lastMM = 0;
+    },
+    canvasAt(list, i) {
+      if (!list[i]) { list[i] = document.createElement('canvas'); list[i].width = list[i].height = WB.Config.CHUNK; }
+      return list[i];
+    },
+
+    renderChunk(cx, cy) {
+      const Cn = WB.Config, C = Cn.CHUNK, W = WB.World, T = WB.T, COL = WB.TILE_COLORS, size = W.size, tiles = W.tiles;
+      const idx = cy * W.chunks + cx;
+      const cd = this.chunkData[idx] || (this.chunkData[idx] = { frames: [], glow: [], n: 1, hasGlow: false });
+      let anim = false, glow = false;
+      for (let ly = 0; ly < C; ly++) for (let lx = 0; lx < C; lx++) {
+        const x = cx * C + lx, y = cy * C + ly;
+        if (x >= size || y >= size) continue;
+        const t = tiles[y * size + x];
+        if (t <= T.WATER || t === T.LAVA || t === T.FIRE) anim = true;
+        if (t === T.LAVA || t === T.FIRE) glow = true;
       }
-    }
-    cv.getContext('2d').putImageData(this.img, 0, 0);
-  },
-
-  draw() {
-    const ctx = this.ctx, cam = WB.Camera, W = WB.World, C = WB.Config.CHUNK, S = WB.State, Fx = WB.Fx;
-    const z = cam.zoom, w = this.w, h = this.h, dpr = this.dpr;
-    const ox = Fx.shake ? (Math.random() - 0.5) * Fx.shake * 10 : 0, oy = Fx.shake ? (Math.random() - 0.5) * Fx.shake * 10 : 0;
-    ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#0b1b3a';
-    ctx.fillRect(-20, -20, w + 40, h + 40);
-
-    const x0 = cam.x - w / 2 / z, y0 = cam.y - h / 2 / z;
-    const cx0 = Math.max(0, Math.floor(x0 / C)), cx1 = Math.min(W.chunks - 1, Math.floor((x0 + w / z) / C));
-    const cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(W.chunks - 1, Math.floor((y0 + h / z) / C));
-    for (let cy = cy0; cy <= cy1; cy++) {
-      for (let cx = cx0; cx <= cx1; cx++) {
-        const idx = cy * W.chunks + cx;
-        if (W.dirty[idx] || !this.chunkCanvases[idx]) { this.renderChunk(cx, cy); W.dirty[idx] = 0; }
-        const sx = Math.round((cx * C - x0) * z), sy = Math.round((cy * C - y0) * z);
-        const ex = Math.round(((cx + 1) * C - x0) * z), ey = Math.round(((cy + 1) * C - y0) * z);
-        ctx.drawImage(this.chunkCanvases[idx], 0, 0, C, C, sx, sy, ex - sx, ey - sy);
+      cd.n = anim ? Cn.ANIM_FRAMES : 1; cd.hasGlow = glow;
+      const d = this.img.data, g = this.glowImg.data;
+      for (let f = 0; f < cd.n; f++) {
+        if (glow) g.fill(0);
+        for (let ly = 0; ly < C; ly++) {
+          for (let lx = 0; lx < C; lx++) {
+            const x = cx * C + lx, y = cy * C + ly, o = (ly * C + lx) * 4;
+            if (x >= size || y >= size) { d[o + 3] = 0; continue; }
+            const t = tiles[y * size + x], c = COL[t], hs = ((x * 73856093) ^ (y * 19349663)) & 7;
+            let r = c[0], gr = c[1], b = c[2], sh;
+            if (t === T.WATER || t === T.DEEP) { // drifting ripples and sparkle
+              sh = WAVE[(((x + y * 2) >> 1) + f * 2 + (hs >> 2)) & 7] * (t === T.DEEP ? 0.5 : 1) + (hs - 3);
+              if (t === T.WATER && (hs * 7 + f * 3 + x + y) % 29 === 0) sh += 34;
+              r += sh; gr += sh; b += sh;
+            } else if (t === T.LAVA) { // pulsing glow
+              sh = LAVAW[(x * 2 + y + f * 2 + (hs & 3)) & 7];
+              r += sh; gr += sh * 0.8; b += sh * 0.15;
+            } else if (t === T.FIRE) {
+              sh = FIREW[(x * 7 + y * 3 + f * 3 + hs) & 7];
+              r += sh; gr += sh; b += sh * 0.3;
+            } else { sh = (hs - 3) * 3; r += sh; gr += sh; b += sh; }
+            d[o] = r; d[o + 1] = gr; d[o + 2] = b; d[o + 3] = 255; // clamped array
+            if (t === T.LAVA || t === T.FIRE) { g[o] = r; g[o + 1] = gr; g[o + 2] = b; g[o + 3] = 255; }
+          }
+        }
+        this.canvasAt(cd.frames, f).getContext('2d').putImageData(this.img, 0, 0);
+        if (glow) this.canvasAt(cd.glow, f).getContext('2d').putImageData(this.glowImg, 0, 0);
       }
-    }
+    },
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (S.dayNight) { // night tint
-      const s = Math.sin(S.time / WB.Config.DAY_LENGTH_S * Math.PI * 2);
-      if (s < 0) { ctx.fillStyle = 'rgba(6,12,50,' + (-s * WB.Config.NIGHT_MAX_ALPHA).toFixed(3) + ')'; ctx.fillRect(0, 0, w, h); }
-    }
-    for (const r of Fx.rings) { // expanding rings
-      const p = r.age / 0.6, sx = (r.x + 0.5 - x0) * z, sy = (r.y + 0.5 - y0) * z;
-      ctx.globalAlpha = 1 - p; ctx.strokeStyle = r.color; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(sx, sy, r.r * z * (0.3 + p * 0.9), 0, 6.283); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    if (Fx.flash > 0) { ctx.fillStyle = 'rgba(255,255,230,' + Fx.flash.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h); }
+    draw() {
+      const ctx = this.ctx, cam = WB.Camera, W = WB.World, Cn = WB.Config, C = Cn.CHUNK, S = WB.State, Fx = WB.Fx;
+      const z = cam.zoom, w = this.w, h = this.h, dpr = this.dpr;
+      const ox = Fx.shake ? (Math.random() - 0.5) * Fx.shake * 10 : 0, oy = Fx.shake ? (Math.random() - 0.5) * Fx.shake * 10 : 0;
+      ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#0b1b3a';
+      ctx.fillRect(-20, -20, w + 40, h + 40);
 
-    const tool = WB.Powers.byId[S.tool];
-    if (S.cursor.show && tool && tool.type !== 'pan') { // brush outline
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(S.cursor.x, S.cursor.y, Math.max(3, (S.brush + 0.5) * z), 0, 6.283); ctx.stroke();
-    }
-    this.drawMinimap(x0, y0);
-  },
-
-  drawMinimap(x0, y0) {
-    const W = WB.World, M = WB.Config.MINIMAP_SIZE, now = performance.now();
-    if ((W.minimapDirty && now - this.lastMM > 400) || !this.lastMM) {
-      const id = this.mmBaseCtx.createImageData(M, M), d = id.data, step = W.size / M;
-      for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
-        const c = WB.TILE_COLORS[W.tiles[((j * step) | 0) * W.size + ((i * step) | 0)]], o = (j * M + i) * 4;
-        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      const x0 = cam.x - w / 2 / z, y0 = cam.y - h / 2 / z;
+      const cx0 = Math.max(0, Math.floor(x0 / C)), cx1 = Math.min(W.chunks - 1, Math.floor((x0 + w / z) / C));
+      const cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(W.chunks - 1, Math.floor((y0 + h / z) / C));
+      const frame = Math.floor(S.time * Cn.ANIM_FPS) % Cn.ANIM_FRAMES, glows = [];
+      for (let cy = cy0; cy <= cy1; cy++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const idx = cy * W.chunks + cx;
+          if (W.dirty[idx] || !this.chunkData[idx]) { this.renderChunk(cx, cy); W.dirty[idx] = 0; }
+          const cd = this.chunkData[idx], fi = frame % cd.n;
+          const sx = Math.round((cx * C - x0) * z), sy = Math.round((cy * C - y0) * z);
+          const ex = Math.round(((cx + 1) * C - x0) * z), ey = Math.round(((cy + 1) * C - y0) * z);
+          ctx.drawImage(cd.frames[fi], 0, 0, C, C, sx, sy, ex - sx, ey - sy);
+          if (cd.hasGlow) glows.push(cd.glow[fi], sx, sy, ex - sx, ey - sy);
+        }
       }
-      this.mmBaseCtx.putImageData(id, 0, 0);
-      W.minimapDirty = false; this.lastMM = now;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      let night = 0;
+      if (S.dayNight) { const s = Math.sin(S.time / Cn.DAY_LENGTH_S * Math.PI * 2); if (s < 0) night = -s * Cn.NIGHT_MAX_ALPHA; }
+      if (night > 0) {
+        ctx.fillStyle = 'rgba(6,12,50,' + night.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = Math.min(1, night * 2.4); // lava and fire glow through the dark
+        for (let i = 0; i < glows.length; i += 5) ctx.drawImage(glows[i], 0, 0, C, C, glows[i + 1], glows[i + 2], glows[i + 3], glows[i + 4]);
+        ctx.globalAlpha = 1;
+      }
+      for (const r of Fx.rings) {
+        const p = r.age / 0.6, sx = (r.x + 0.5 - x0) * z, sy = (r.y + 0.5 - y0) * z;
+        ctx.globalAlpha = 1 - p; ctx.strokeStyle = r.color; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(sx, sy, r.r * z * (0.3 + p * 0.9), 0, 6.283); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      if (Fx.rain) this.drawRain(Fx.rain, x0, y0, z);
+      if (Fx.flash > 0) { ctx.fillStyle = 'rgba(255,255,230,' + Fx.flash.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h); }
+      if (S.cursor.show && S.tool) { // brush outline
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(S.cursor.x, S.cursor.y, Math.max(3, (S.brush + 0.5) * z), 0, 6.283); ctx.stroke();
+      }
+      this.drawMinimap(x0, y0);
+    },
+
+    drawRain(R, x0, y0, z) { // falling streaks and ripples inside the brush circle
+      const ctx = this.ctx, sx = (R.x + 0.5 - x0) * z, sy = (R.y + 0.5 - y0) * z, rad = Math.max(8, (R.r + 0.5) * z);
+      const n = Math.min(80, 14 + R.r * 6), pt = () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * rad; return [sx + Math.cos(a) * d, sy + Math.sin(a) * d]; };
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.283); ctx.clip();
+      ctx.fillStyle = 'rgba(20,40,90,0.22)'; ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+      ctx.strokeStyle = 'rgba(190,215,255,0.9)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i < n; i++) { const [px, py] = pt(); ctx.moveTo(px, py); ctx.lineTo(px - 2, py + 7 + Math.random() * 5); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,235,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i < n / 3; i++) { const [px, py] = pt(); ctx.moveTo(px + 4, py); ctx.ellipse(px, py, 2 + Math.random() * 3, 1 + Math.random() * 1.5, 0, 0, 6.283); }
+      ctx.stroke();
+      ctx.restore();
+    },
+
+    drawMinimap(x0, y0) {
+      const W = WB.World, M = WB.Config.MINIMAP_SIZE, now = performance.now();
+      if ((W.minimapDirty && now - this.lastMM > 400) || !this.lastMM) {
+        const id = this.mmBaseCtx.createImageData(M, M), d = id.data, step = W.size / M;
+        for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+          const c = WB.TILE_COLORS[W.tiles[((j * step) | 0) * W.size + ((i * step) | 0)]], o = (j * M + i) * 4;
+          d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+        }
+        this.mmBaseCtx.putImageData(id, 0, 0);
+        W.minimapDirty = false; this.lastMM = now;
+      }
+      const s = M / W.size, z = WB.Camera.zoom;
+      this.mmCtx.drawImage(this.mmBase, 0, 0);
+      this.mmCtx.strokeStyle = '#fff'; this.mmCtx.lineWidth = 2;
+      this.mmCtx.strokeRect(x0 * s, y0 * s, (this.w / z) * s, (this.h / z) * s);
     }
-    const s = M / W.size, z = WB.Camera.zoom;
-    this.mmCtx.drawImage(this.mmBase, 0, 0);
-    this.mmCtx.strokeStyle = '#fff'; this.mmCtx.lineWidth = 2;
-    this.mmCtx.strokeRect(x0 * s, y0 * s, (this.w / z) * s, (this.h / z) * s);
-  }
-};
+  };
+})();
