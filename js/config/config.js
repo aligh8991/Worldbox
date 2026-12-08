@@ -11,7 +11,9 @@ WB.Config = Object.freeze({
   NIGHT_MAX_ALPHA: 0.45,
   MINIMAP_SIZE: 128,
   MAX_DPR: 2,
-  FIRE: { LIFE_MIN: 6, LIFE_MAX: 14, SPREAD_FOREST: 0.12, SPREAD_GRASS: 0.05 }
+  FIRE: { LIFE_MIN: 6, LIFE_MAX: 14, SPREAD_FOREST: 0.12, SPREAD_GRASS: 0.05 },
+  ANIM_FRAMES: 4, ANIM_FPS: 4,   // water, lava and fire animation
+  ERUPT: { HEADS: 6, LIFE: 40, MAX_HEADS: 80, COOL_MIN: 40, COOL_MAX: 90, IGNITE: 0.4 }
 });
 
 /* Tile ids. Add new tiles at the END so saved worlds stay valid. */
@@ -28,7 +30,7 @@ WB.TILE_COLORS = [
 
 /* Mutable runtime state shared by all modules. */
 WB.State = {
-  tool: 'grass', brush: WB.Config.BRUSH_START, preset: 'continents', seed: '',
+  tool: null, brush: WB.Config.BRUSH_START, preset: 'continents', seed: '',
   time: WB.Config.DAY_LENGTH_S * 0.25, dayNight: true,
   cursor: { x: 0, y: 0, show: false }
 };
