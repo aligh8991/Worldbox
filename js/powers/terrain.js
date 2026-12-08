@@ -24,4 +24,6 @@
   const shiftBrush = d => (x, y, r) => W.forCircle(x, y, r, (tx, ty) => { if (Math.random() < 0.12) P.shiftLevel(tx, ty, d); });
   P.register({ id: 'raise', label: 'Raise', icon: '⛰️', tab: 'terrain', type: 'brush', apply: shiftBrush(1) });
   P.register({ id: 'lower', label: 'Lower', icon: '🕳️', tab: 'terrain', type: 'brush', apply: shiftBrush(-1) });
+  P.register({ id: 'volcano', label: 'Volcano', icon: '🗻', tab: 'terrain', type: 'click',
+    apply(x, y, r) { WB.WorldGen.buildVolcano(x, y, 4 + Math.round(r * 0.4)); } });
 })();
