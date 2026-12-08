@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Genesis - God Sandbox</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="minimap" width="128" height="128"></canvas>
+
+<header id="topbar">
+  <select id="preset" aria-label="World preset"></select>
+  <input id="seed" placeholder="seed" maxlength="16" aria-label="World seed">
+  <button id="btn-new">New world</button>
+  <button id="btn-daynight" aria-label="Toggle day and night">Day</button>
+</header>
+
+<footer id="toolbar">
+  <div id="tabs"></div>
+  <div id="tools"></div>
+  <label id="size-row">Brush <input id="brush-size" type="range" min="1" max="20" value="4"><span id="brush-val">4</span></label>
+</footer>
+
+<!-- Load order matters: each file registers itself on the global WB namespace. -->
+<script src="js/config/config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/world/world.js"></script>
+<script src="js/world/presets.js"></script>
+<script src="js/world/worldgen.js"></script>
+<script src="js/core/camera.js"></script>
+<script src="js/render/fx.js"></script>
+<script src="js/render/renderer.js"></script>
+<script src="js/sim/sim.js"></script>
+<script src="js/sim/fire.js"></script>
+<script src="js/powers/powers.js"></script>
+<script src="js/powers/terrain.js"></script>
+<script src="js/powers/disasters.js"></script>
+<script src="js/core/input.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/core/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
