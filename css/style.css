@@ -1,0 +1,33 @@
+:root{--bg:#0b1020;--panel:rgba(14,20,40,.9);--line:#2f3f70;--accent:#f2b84b;--text:#e8ecf8;--dim:#8d9ac0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font:13px/1.2 ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:none;
+  user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+#minimap{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 58px);width:96px;height:96px;
+  border:2px solid var(--line);background:#000;image-rendering:pixelated;touch-action:none}
+
+#topbar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;
+  padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;background:var(--panel);border-bottom:2px solid var(--line)}
+#topbar select,#topbar input,#topbar button{height:40px;background:#18213f;color:var(--text);
+  border:2px solid var(--line);border-radius:4px;font:inherit;padding:0 8px}
+#topbar select{flex:1 1 0;min-width:0}
+#topbar input{flex:1 1 0;min-width:0;width:0}
+#topbar button{flex:0 0 auto}
+#topbar button:active{background:#2a2f55}
+
+#toolbar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--line);
+  padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+#tabs{display:flex;gap:6px}
+.tab{flex:1;height:36px;background:#18213f;color:var(--dim);border:2px solid var(--line);border-radius:4px;font:inherit}
+.tab.active{color:var(--text);border-color:var(--accent)}
+#tools{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+#tools::-webkit-scrollbar{display:none}
+.tool{flex:0 0 auto;min-width:64px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:#18213f;color:var(--text);border:2px solid var(--line);border-radius:4px;font:inherit;font-size:11px}
+.tool .sw{width:22px;height:22px;border:2px solid rgba(255,255,255,.35);border-radius:3px}
+.tool .ic{font-size:20px;line-height:22px}
+.tool.active{border-color:var(--accent);background:#2a2f55}
+#size-row{display:flex;align-items:center;gap:8px;color:var(--dim)}
+#size-row input{flex:1;accent-color:var(--accent)}
+#brush-val{width:2ch;text-align:right;color:var(--text)}
