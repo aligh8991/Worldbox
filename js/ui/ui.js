@@ -1,6 +1,7 @@
-/* ui/ui.js - top bar, tool tabs and brush slider. Builds itself from WB.Powers. */
+/* ui/ui.js - top bar, tool tabs and brush slider. Builds itself from WB.Powers.
+   Tap a tool to select it, tap it again to deselect (then one finger drags the map). */
 WB.UI = {
-  tab: 'terrain', lastTool: {},
+  tab: 'terrain', seedEdited: false,
   $(id) { return document.getElementById(id); },
 
   init() {
@@ -9,7 +10,9 @@ WB.UI = {
     for (const id in WB.Presets) sel.add(new Option(WB.Presets[id].label, id));
     sel.value = WB.State.preset;
     sel.onchange = () => { WB.State.preset = sel.value; };
-    $('btn-new').onclick = () => WB.Game.newWorld(sel.value, $('seed').value.trim());
+    // A typed seed replays that world; otherwise every New world is a fresh random one.
+    $('seed').oninput = () => { this.seedEdited = true; };
+    $('btn-new').onclick = () => WB.Game.newWorld(sel.value, this.seedEdited ? $('seed').value.trim() : '');
 
     const dn = $('btn-daynight');
     dn.onclick = () => { WB.State.dayNight = !WB.State.dayNight; dn.textContent = WB.State.dayNight ? 'Day' : 'Always day'; };
@@ -31,22 +34,20 @@ WB.UI = {
 
   selectTab(id) {
     this.tab = id;
+    WB.State.tool = null; // switching tabs deselects
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.id === id));
     const box = this.$('tools'); box.innerHTML = '';
-    const list = WB.Powers.inTab(id);
-    for (const p of list) {
+    for (const p of WB.Powers.inTab(id)) {
       const b = document.createElement('button');
       b.className = 'tool'; b.dataset.id = p.id;
       b.innerHTML = (p.color ? '<span class="sw" style="background:' + p.color + '"></span>' : '<span class="ic">' + p.icon + '</span>') + '<span>' + p.label + '</span>';
       b.onclick = () => this.selectTool(p.id);
       box.appendChild(b);
     }
-    this.selectTool(this.lastTool[id] || (list[0] && list[0].id));
   },
   selectTool(id) {
-    if (!id) return;
-    WB.State.tool = id; this.lastTool[this.tab] = id;
-    document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+    WB.State.tool = WB.State.tool === id ? null : id;
+    document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.id === WB.State.tool));
   },
-  setSeed(s) { this.$('seed').value = s; }
+  setSeed(s) { this.$('seed').value = s; this.seedEdited = false; }
 };
