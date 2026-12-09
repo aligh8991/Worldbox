@@ -3,7 +3,7 @@
   const T = WB.T, W = WB.World, P = WB.Powers, rgb = id => 'rgb(' + WB.TILE_COLORS[id].join(',') + ')';
 
   function paint(id, label, tile, density) {
-    P.register({ id, label, color: rgb(tile), tab: 'terrain', type: 'brush',
+    P.register({ id, label, tile: tile, tab: 'terrain', type: 'brush',
       apply(x, y, r) { W.forCircle(x, y, r, (tx, ty) => { if (!density || Math.random() < density) W.set(tx, ty, tile); }); } });
   }
   paint('deep', 'Deep', T.DEEP); paint('water', 'Water', T.WATER); paint('sand', 'Sand', T.SAND);
@@ -22,8 +22,8 @@
     if (n !== l) W.set(x, y, LADDER[n]);
   };
   const shiftBrush = d => (x, y, r) => W.forCircle(x, y, r, (tx, ty) => { if (Math.random() < 0.12) P.shiftLevel(tx, ty, d); });
-  P.register({ id: 'raise', label: 'Raise', icon: '⛰️', tab: 'terrain', type: 'brush', apply: shiftBrush(1) });
-  P.register({ id: 'lower', label: 'Lower', icon: '🕳️', tab: 'terrain', type: 'brush', apply: shiftBrush(-1) });
-  P.register({ id: 'volcano', label: 'Volcano', icon: '🗻', tab: 'terrain', type: 'click',
+  P.register({ id: 'raise', label: 'Raise', icon: 'raise', tab: 'terrain', type: 'brush', apply: shiftBrush(1) });
+  P.register({ id: 'lower', label: 'Lower', icon: 'lower', tab: 'terrain', type: 'brush', apply: shiftBrush(-1) });
+  P.register({ id: 'volcano', label: 'Volcano', icon: 'volcano', tab: 'terrain', type: 'click',
     apply(x, y, r) { WB.WorldGen.buildVolcano(x, y, 4 + Math.round(r * 0.4)); } });
 })();

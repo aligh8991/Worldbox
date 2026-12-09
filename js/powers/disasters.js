@@ -4,7 +4,7 @@
   const isWater = t => t === T.DEEP || t === T.WATER;
   const dist = (dx, dy) => Math.sqrt(dx * dx + dy * dy);
 
-  P.register({ id: 'lightning', label: 'Lightning', icon: '⚡', tab: 'powers', type: 'click',
+  P.register({ id: 'lightning', label: 'Lightning', icon: 'lightning', tab: 'powers', type: 'click',
     apply(x, y) {
       Fx.flashScreen(0.45); Fx.ring(x, y, 3, '#fff8c0');
       const t = W.get(x, y);
@@ -13,10 +13,10 @@
       W.forCircle(x, y, 2, (tx, ty) => { if (Math.random() < 0.7) F.ignite(tx, ty); });
     } });
 
-  P.register({ id: 'fire', label: 'Fire', icon: '🔥', tab: 'powers', type: 'brush',
+  P.register({ id: 'fire', label: 'Fire', icon: 'fire', tab: 'powers', type: 'brush',
     apply(x, y, r) { W.forCircle(x, y, r, (tx, ty) => { if (Math.random() < 0.25) F.ignite(tx, ty); }); } });
 
-  P.register({ id: 'rain', label: 'Rain', icon: '🌧️', tab: 'powers', type: 'brush',
+  P.register({ id: 'rain', label: 'Rain', icon: 'rain', tab: 'powers', type: 'brush',
     apply(x, y, r) {
       Fx.rainAt(x, y, r);
       W.forCircle(x, y, r, (tx, ty) => {
@@ -29,7 +29,7 @@
       });
     } });
 
-  P.register({ id: 'flood', label: 'Flood', icon: '🌊', tab: 'powers', type: 'brush',
+  P.register({ id: 'flood', label: 'Flood', icon: 'flood', tab: 'powers', type: 'brush',
     apply(x, y, r) { // water creeps onto land that touches water
       const add = [];
       W.forCircle(x, y, r, (tx, ty) => {
@@ -40,7 +40,7 @@
       for (let i = 0; i < add.length; i += 2) W.set(add[i], add[i + 1], T.WATER);
     } });
 
-  P.register({ id: 'meteor', label: 'Meteor', icon: '☄️', tab: 'powers', type: 'click',
+  P.register({ id: 'meteor', label: 'Meteor', icon: 'meteor', tab: 'powers', type: 'click',
     apply(x, y, r) {
       const R = 4 + r * 0.9;
       Fx.flashScreen(0.6); Fx.quake(0.6); Fx.ring(x, y, R * 1.4, '#ff8a2a');
@@ -52,7 +52,7 @@
       });
     } });
 
-  P.register({ id: 'quake', label: 'Quake', icon: '📳', tab: 'powers', type: 'click',
+  P.register({ id: 'quake', label: 'Quake', icon: 'quake', tab: 'powers', type: 'click',
     apply(x, y, r) {
       const R = 5 + r * 1.6;
       Fx.quake(0.8); Fx.ring(x, y, R, '#b08050');
@@ -65,6 +65,6 @@
         }
       }
     } });
-  P.register({ id: 'erupt', label: 'Erupt', icon: '🌋', tab: 'powers', type: 'click',
+  P.register({ id: 'erupt', label: 'Erupt', icon: 'erupt', tab: 'powers', type: 'click',
     apply(x, y) { WB.Volcano.erupt(x, y); } });
 })();
