@@ -95,7 +95,7 @@
       const x0 = cam.x - w / 2 / z, y0 = cam.y - h / 2 / z;
       const cx0 = Math.max(0, Math.floor(x0 / C)), cx1 = Math.min(W.chunks - 1, Math.floor((x0 + w / z) / C));
       const cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(W.chunks - 1, Math.floor((y0 + h / z) / C));
-      const frame = Math.floor(S.time * Cn.ANIM_FPS) % Cn.ANIM_FRAMES, glows = [];
+      const frame = Math.floor(S.animTime * Cn.ANIM_FPS) % Cn.ANIM_FRAMES, glows = [];
       for (let cy = cy0; cy <= cy1; cy++) {
         for (let cx = cx0; cx <= cx1; cx++) {
           const idx = cy * W.chunks + cx;
@@ -110,7 +110,7 @@
 
       let detailGlow = null; // close-up sprites replace the flat tiles
       if (z >= Cn.DETAIL_ZOOM) detailGlow = WB.Detail.drawTiles(ctx, x0, y0, z, w, h, frame);
-      if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.time);
+      if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.animTime);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let night = 0;
@@ -151,6 +151,12 @@
       for (let i = 0; i < n / 3; i++) { const [px, py] = pt(); ctx.moveTo(px + 4, py); ctx.ellipse(px, py, 2 + Math.random() * 3, 1 + Math.random() * 1.5, 0, 0, 6.283); }
       ctx.stroke();
       ctx.restore();
+    },
+
+    freshMinimap() { // rebuild the minimap image now (used for save thumbnails)
+      const cam = WB.Camera;
+      this.lastMM = 0; WB.World.minimapDirty = true;
+      this.drawMinimap(cam.x - this.w / 2 / cam.zoom, cam.y - this.h / 2 / cam.zoom);
     },
 
     drawMinimap(x0, y0) {
