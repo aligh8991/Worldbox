@@ -33,10 +33,10 @@ WB.Input = {
     const p = this.pos(e);
     this.pointers.set(e.pointerId, { x: p.x, y: p.y });
     WB.State.cursor = { x: p.x, y: p.y, show: true };
-    if (this.pointers.size >= 2) { this.painting = false; this.panning = false; this.startPinch(); return; }
+    if (this.pointers.size >= 2) { WB.History.end(); this.painting = false; this.panning = false; this.startPinch(); return; }
     const t = this.tool();
     if (e.button === 1 || e.button === 2 || !t) { this.panning = true; return; }
-    this.painting = true; this.holdAcc = 0;
+    this.painting = true; this.holdAcc = 0; WB.History.begin();
     this.last = this.toTile(p);
     this.use(this.last);
   },
@@ -61,6 +61,7 @@ WB.Input = {
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     if (this.pointers.size === 0) {
+      if (this.painting) WB.History.end();
       this.painting = false; this.panning = false; this.last = null;
       if (e.pointerType !== 'mouse') WB.State.cursor.show = false;
     }

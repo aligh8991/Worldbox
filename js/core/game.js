@@ -13,7 +13,7 @@ WB.Game = {
     WB.WorldGen.generate(preset, seed);
     WB.State.seed = seed;
     WB.UI.setSeed(seed);
-    WB.Fire.reset(); WB.Volcano.reset(); WB.Fx.clear();
+    WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.History.clear(); WB.Fx.clear();
     WB.Renderer.newWorld();
     WB.Camera.fitWorld();
   },
@@ -23,6 +23,7 @@ WB.Game = {
     WB.State.time += dt;
     WB.Input.tick(dt);
     WB.Sim.update(dt);
+    WB.Creatures.animate(dt);
     WB.Fx.update(dt);
     WB.Renderer.draw();
     requestAnimationFrame(t => this.frame(t));
