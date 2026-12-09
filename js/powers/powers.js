@@ -6,7 +6,8 @@ WB.Powers = {
   list: [], byId: {},
   tabs: [
     { id: 'terrain', label: 'Terrain' },
-    { id: 'powers', label: 'Powers' }
+    { id: 'powers', label: 'Powers' },
+    { id: 'life', label: 'Life' }
   ],
   register(p) { this.list.push(p); this.byId[p.id] = p; },
   inTab(id) { return this.list.filter(p => p.tab === id); },
