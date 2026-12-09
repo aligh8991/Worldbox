@@ -30,6 +30,13 @@
       if (!birth && WB.History.rec) WB.History.rec.spawned.push(c);
       return c;
     },
+    restore(rows) { // rebuild creatures from a saved game
+      for (const r of rows) {
+        const def = WB.CreatureTypes[r[0]]; if (!def) continue;
+        this.list.push({ id: nextId++, type: r[0], def, x: r[1], y: r[2], rx: r[1], ry: r[2], hp: r[3], age: r[4], hunger: r[5], cd: r[6], face: r[7], moving: false, dir: 0, dead: false });
+        this.counts[r[0]] = (this.counts[r[0]] || 0) + 1;
+      }
+    },
     kill(c) { if (!c.dead) { c.dead = true; this.counts[c.type]--; } },
     remove(c) { this.kill(c); const i = this.list.indexOf(c); if (i >= 0) this.list.splice(i, 1); },
     killInCircle(x, y, r) {
