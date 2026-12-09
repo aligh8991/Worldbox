@@ -14,6 +14,7 @@ WB.UI = {
     $('seed').oninput = () => { this.seedEdited = true; };
     $('btn-new').onclick = () => WB.Game.newWorld(sel.value, this.seedEdited ? $('seed').value.trim() : '');
 
+    $('btn-undo').onclick = () => WB.History.undo();
     const dn = $('btn-daynight');
     dn.onclick = () => { WB.State.dayNight = !WB.State.dayNight; dn.textContent = WB.State.dayNight ? 'Day' : 'Always day'; };
 
