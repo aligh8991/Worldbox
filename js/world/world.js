@@ -16,6 +16,7 @@ WB.World = {
     if (!this.inBounds(x, y)) return;
     const i = y * this.size + x;
     if (this.tiles[i] === t) return;
+    if (WB.History && WB.History.rec) WB.History.note(i, this.tiles[i]);
     this.tiles[i] = t;
     this.touch(x, y);
     this.minimapDirty = true;
