@@ -13,7 +13,8 @@
 <header id="topbar">
   <select id="preset" aria-label="World preset"></select>
   <input id="seed" placeholder="seed" maxlength="16" aria-label="World seed">
-  <button id="btn-new">New world</button>
+  <button id="btn-new">New</button>
+  <button id="btn-undo">Undo</button>
   <button id="btn-daynight" aria-label="Toggle day and night">Day</button>
 </header>
 
@@ -25,19 +26,25 @@
 
 <!-- Load order matters: each file registers itself on the global WB namespace. -->
 <script src="js/config/config.js"></script>
+<script src="js/config/creatures.js"></script>
 <script src="js/core/util.js"></script>
+<script src="js/core/history.js"></script>
 <script src="js/world/world.js"></script>
 <script src="js/world/presets.js"></script>
 <script src="js/world/worldgen.js"></script>
 <script src="js/core/camera.js"></script>
 <script src="js/render/fx.js"></script>
+<script src="js/render/sprites.js"></script>
+<script src="js/render/detail.js"></script>
 <script src="js/render/renderer.js"></script>
 <script src="js/sim/sim.js"></script>
 <script src="js/sim/fire.js"></script>
 <script src="js/sim/volcano.js"></script>
+<script src="js/sim/creatures.js"></script>
 <script src="js/powers/powers.js"></script>
 <script src="js/powers/terrain.js"></script>
 <script src="js/powers/disasters.js"></script>
+<script src="js/powers/life.js"></script>
 <script src="js/core/input.js"></script>
 <script src="js/ui/ui.js"></script>
 <script src="js/core/game.js"></script>
