@@ -13,10 +13,8 @@ WB.UI = {
     // A typed seed replays that world; otherwise every New world is a fresh random one.
     $('seed').oninput = () => { this.seedEdited = true; };
     $('btn-new').onclick = () => WB.Game.newWorld(sel.value, this.seedEdited ? $('seed').value.trim() : '');
-
     $('btn-undo').onclick = () => WB.History.undo();
-    const dn = $('btn-daynight');
-    dn.onclick = () => { WB.State.dayNight = !WB.State.dayNight; dn.textContent = WB.State.dayNight ? 'Day' : 'Always day'; };
+    $('btn-daynight').onclick = () => { WB.State.dayNight = !WB.State.dayNight; this.refreshDayNight(); };
 
     const size = $('brush-size');
     size.min = WB.Config.BRUSH_MIN; size.max = WB.Config.BRUSH_MAX; size.value = WB.State.brush;
@@ -30,7 +28,15 @@ WB.UI = {
       b.onclick = () => this.selectTab(t.id);
       tabs.appendChild(b);
     }
+    this.refreshDayNight();
     this.selectTab('terrain');
+  },
+
+  setPreset(id) { this.$('preset').value = id; WB.State.preset = id; },
+  refreshDayNight() {
+    const b = this.$('btn-daynight'), on = WB.State.dayNight;
+    b.querySelector('img').src = WB.Icons.get(on ? 'moon' : 'sun');
+    b.title = on ? 'Day and night cycle on' : 'Always day';
   },
 
   selectTab(id) {
@@ -41,7 +47,7 @@ WB.UI = {
     for (const p of WB.Powers.inTab(id)) {
       const b = document.createElement('button');
       b.className = 'tool'; b.dataset.id = p.id;
-      b.innerHTML = (p.color ? '<span class="sw" style="background:' + p.color + '"></span>' : '<span class="ic">' + p.icon + '</span>') + '<span>' + p.label + '</span>';
+      b.innerHTML = '<img class="ic" alt="" src="' + WB.Icons.forPower(p) + '"><span>' + p.label + '</span>';
       b.onclick = () => this.selectTool(p.id);
       box.appendChild(b);
     }
