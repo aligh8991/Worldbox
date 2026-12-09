@@ -34,5 +34,6 @@ WB.TILE_COLORS = [
 WB.State = {
   tool: null, brush: WB.Config.BRUSH_START, preset: 'continents', seed: '',
   time: WB.Config.DAY_LENGTH_S * 0.25, dayNight: true,
+  speed: 1, animTime: 0, worldPreset: 'continents',
   cursor: { x: 0, y: 0, show: false }
 };
