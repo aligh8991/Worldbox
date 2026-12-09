@@ -108,13 +108,18 @@
         }
       }
 
+      let detailGlow = null; // close-up sprites replace the flat tiles
+      if (z >= Cn.DETAIL_ZOOM) detailGlow = WB.Detail.drawTiles(ctx, x0, y0, z, w, h, frame);
+      if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.time);
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let night = 0;
       if (S.dayNight) { const s = Math.sin(S.time / Cn.DAY_LENGTH_S * Math.PI * 2); if (s < 0) night = -s * Cn.NIGHT_MAX_ALPHA; }
       if (night > 0) {
         ctx.fillStyle = 'rgba(6,12,50,' + night.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h);
         ctx.globalAlpha = Math.min(1, night * 2.4); // lava and fire glow through the dark
-        for (let i = 0; i < glows.length; i += 5) ctx.drawImage(glows[i], 0, 0, C, C, glows[i + 1], glows[i + 2], glows[i + 3], glows[i + 4]);
+        const gl = detailGlow || glows;
+        for (let i = 0; i < gl.length; i += 5) ctx.drawImage(gl[i], 0, 0, gl[i].width, gl[i].height, gl[i + 1], gl[i + 2], gl[i + 3], gl[i + 4]);
         ctx.globalAlpha = 1;
       }
       for (const r of Fx.rings) {
