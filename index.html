@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Genesis - God Sandbox</title>
-<link rel="stylesheet" href="css/style.css">
+<!-- Bump the ?v= number on every update so browsers never serve stale files. -->
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -14,9 +15,19 @@
   <select id="preset" aria-label="World preset"></select>
   <input id="seed" placeholder="seed" maxlength="16" aria-label="World seed">
   <button id="btn-new">New</button>
-  <button id="btn-undo">Undo</button>
-  <button id="btn-daynight" aria-label="Toggle day and night">Day</button>
+  <button id="btn-undo" class="icon-btn" data-icon="undo" aria-label="Undo" title="Undo" disabled><img alt=""><span id="undo-count"></span></button>
+  <button id="btn-daynight" class="icon-btn" aria-label="Toggle day and night"><img alt=""></button>
 </header>
+
+<div id="hud">
+  <button id="btn-save" class="hud-btn" data-icon="save" aria-label="Save or load" title="Save or load"><img alt=""></button>
+  <div id="speed">
+    <button class="hud-btn" data-speed="0" data-icon="pause" aria-label="Pause" title="Pause"><img alt=""></button>
+    <button class="hud-btn" data-speed="1" data-icon="play1" aria-label="Normal speed" title="1x"><img alt=""></button>
+    <button class="hud-btn" data-speed="3" data-icon="fast3" aria-label="Speed 3x" title="3x"><img alt=""></button>
+    <button class="hud-btn" data-speed="10" data-icon="fast10" aria-label="Speed 10x" title="10x"><img alt=""></button>
+  </div>
+</div>
 
 <footer id="toolbar">
   <div id="tabs"></div>
@@ -24,30 +35,41 @@
   <label id="size-row">Brush <input id="brush-size" type="range" min="1" max="20" value="4"><span id="brush-val">4</span></label>
 </footer>
 
+<div id="slots" hidden>
+  <div class="panel">
+    <div class="panel-head"><b>Save slots</b><button id="slots-close">Close</button></div>
+    <div id="slot-list"></div>
+    <div id="slot-msg"></div>
+  </div>
+</div>
+
 <!-- Load order matters: each file registers itself on the global WB namespace. -->
-<script src="js/config/config.js"></script>
-<script src="js/config/creatures.js"></script>
-<script src="js/core/util.js"></script>
-<script src="js/core/history.js"></script>
-<script src="js/world/world.js"></script>
-<script src="js/world/presets.js"></script>
-<script src="js/world/worldgen.js"></script>
-<script src="js/core/camera.js"></script>
-<script src="js/render/fx.js"></script>
-<script src="js/render/sprites.js"></script>
-<script src="js/render/detail.js"></script>
-<script src="js/render/renderer.js"></script>
-<script src="js/sim/sim.js"></script>
-<script src="js/sim/fire.js"></script>
-<script src="js/sim/volcano.js"></script>
-<script src="js/sim/creatures.js"></script>
-<script src="js/powers/powers.js"></script>
-<script src="js/powers/terrain.js"></script>
-<script src="js/powers/disasters.js"></script>
-<script src="js/powers/life.js"></script>
-<script src="js/core/input.js"></script>
-<script src="js/ui/ui.js"></script>
-<script src="js/core/game.js"></script>
-<script src="js/main.js"></script>
+<script src="js/config/config.js?v=3"></script>
+<script src="js/config/creatures.js?v=3"></script>
+<script src="js/core/util.js?v=3"></script>
+<script src="js/core/history.js?v=3"></script>
+<script src="js/world/world.js?v=3"></script>
+<script src="js/world/presets.js?v=3"></script>
+<script src="js/world/worldgen.js?v=3"></script>
+<script src="js/core/camera.js?v=3"></script>
+<script src="js/render/fx.js?v=3"></script>
+<script src="js/render/sprites.js?v=3"></script>
+<script src="js/render/detail.js?v=3"></script>
+<script src="js/render/renderer.js?v=3"></script>
+<script src="js/sim/sim.js?v=3"></script>
+<script src="js/sim/fire.js?v=3"></script>
+<script src="js/sim/volcano.js?v=3"></script>
+<script src="js/sim/creatures.js?v=3"></script>
+<script src="js/powers/powers.js?v=3"></script>
+<script src="js/powers/terrain.js?v=3"></script>
+<script src="js/powers/disasters.js?v=3"></script>
+<script src="js/powers/life.js?v=3"></script>
+<script src="js/core/input.js?v=3"></script>
+<script src="js/core/save.js?v=3"></script>
+<script src="js/ui/icons.js?v=3"></script>
+<script src="js/ui/ui.js?v=3"></script>
+<script src="js/ui/hud.js?v=3"></script>
+<script src="js/core/game.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>
