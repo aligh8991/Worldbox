@@ -2,6 +2,7 @@
 (function () {
   const P = WB.Powers, C = WB.Creatures;
   for (const id in WB.CreatureTypes) {
+    if (WB.CreatureTypes[id].hidden) continue;
     P.register({ id: 'spawn_' + id, label: WB.CreatureTypes[id].label, creature: id, tab: 'life', type: 'click',
       apply(x, y, r) { // a few creatures scattered inside the brush circle, on tiles they can stand on
         const n = Math.max(1, Math.round(r / 2));
