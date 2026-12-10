@@ -22,6 +22,7 @@
       this.mmBaseCtx = this.mmBase.getContext('2d');
       this.img = this.ctx.createImageData(C.CHUNK, C.CHUNK);
       this.glowImg = this.ctx.createImageData(C.CHUNK, C.CHUNK);
+      this.ownImg = this.ctx.createImageData(C.CHUNK, C.CHUNK);
       window.addEventListener('resize', () => this.resize());
       this.resize();
     },
@@ -44,7 +45,7 @@
     renderChunk(cx, cy) {
       const Cn = WB.Config, C = Cn.CHUNK, W = WB.World, T = WB.T, COL = WB.TILE_COLORS, size = W.size, tiles = W.tiles;
       const idx = cy * W.chunks + cx;
-      const cd = this.chunkData[idx] || (this.chunkData[idx] = { frames: [], glow: [], n: 1, hasGlow: false });
+      const cd = this.chunkData[idx] || (this.chunkData[idx] = { frames: [], glow: [], own: [], n: 1, hasGlow: false, hasOwn: false });
       let anim = false, glow = false;
       for (let ly = 0; ly < C; ly++) for (let lx = 0; lx < C; lx++) {
         const x = cx * C + lx, y = cy * C + ly;
@@ -81,6 +82,19 @@
         this.canvasAt(cd.frames, f).getContext('2d').putImageData(this.img, 0, 0);
         if (glow) this.canvasAt(cd.glow, f).getContext('2d').putImageData(this.glowImg, 0, 0);
       }
+      // kingdom territory: a tint with a bright outline, one layer per chunk
+      const ow = W.owner, od = this.ownImg.data; let any = false;
+      for (let ly = 0; ly < C; ly++) for (let lx = 0; lx < C; lx++) {
+        const x = cx * C + lx, y = cy * C + ly, o = (ly * C + lx) * 4;
+        const k = x < size && y < size ? ow[y * size + x] : 0;
+        if (!k) { od[o + 3] = 0; continue; }
+        any = true;
+        const col = WB.KC.RGB[(k - 1) % WB.KC.RGB.length];
+        const edge = x === 0 || ow[y * size + x - 1] !== k || x === size - 1 || ow[y * size + x + 1] !== k || y === 0 || ow[(y - 1) * size + x] !== k || y === size - 1 || ow[(y + 1) * size + x] !== k;
+        od[o] = col[0]; od[o + 1] = col[1]; od[o + 2] = col[2]; od[o + 3] = edge ? 170 : 34;
+      }
+      cd.hasOwn = any;
+      if (any) this.canvasAt(cd.own, 0).getContext('2d').putImageData(this.ownImg, 0, 0);
     },
 
     draw() {
@@ -95,7 +109,7 @@
       const x0 = cam.x - w / 2 / z, y0 = cam.y - h / 2 / z;
       const cx0 = Math.max(0, Math.floor(x0 / C)), cx1 = Math.min(W.chunks - 1, Math.floor((x0 + w / z) / C));
       const cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(W.chunks - 1, Math.floor((y0 + h / z) / C));
-      const frame = Math.floor(S.animTime * Cn.ANIM_FPS) % Cn.ANIM_FRAMES, glows = [];
+      const frame = Math.floor(S.animTime * Cn.ANIM_FPS) % Cn.ANIM_FRAMES, glows = [], owns = [];
       for (let cy = cy0; cy <= cy1; cy++) {
         for (let cx = cx0; cx <= cx1; cx++) {
           const idx = cy * W.chunks + cx;
@@ -105,11 +119,14 @@
           const ex = Math.round(((cx + 1) * C - x0) * z), ey = Math.round(((cy + 1) * C - y0) * z);
           ctx.drawImage(cd.frames[fi], 0, 0, C, C, sx, sy, ex - sx, ey - sy);
           if (cd.hasGlow) glows.push(cd.glow[fi], sx, sy, ex - sx, ey - sy);
+          if (cd.hasOwn) owns.push(cd.own[0], sx, sy, ex - sx, ey - sy);
         }
       }
 
       let detailGlow = null; // close-up sprites replace the flat tiles
       if (z >= Cn.DETAIL_ZOOM) detailGlow = WB.Detail.drawTiles(ctx, x0, y0, z, w, h, frame);
+      for (let i = 0; i < owns.length; i += 5) ctx.drawImage(owns[i], 0, 0, C, C, owns[i + 1], owns[i + 2], owns[i + 3], owns[i + 4]);
+      WB.Detail.drawBuildings(ctx, x0, y0, z, w, h);
       if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.animTime);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

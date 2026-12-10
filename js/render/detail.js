@@ -26,6 +26,26 @@ WB.Detail = {
     return glow;
   },
 
+  drawBuildings(ctx, x0, y0, z, w, h) {
+    const close = z >= WB.Config.DETAIL_ZOOM, S = WB.Config.SPRITE, spr = WB.Sprites.building;
+    for (const b of WB.Buildings.list.values()) {
+      const size = WB.BUILD[b.type].w, o = (size - 1) >> 1, sx = (b.x - o - x0) * z, sy = (b.y - o - y0) * z, sz = size * z;
+      if (sx < -sz || sy < -sz || sx > w || sy > h) continue;
+      const col = WB.Kingdoms.css(b.k);
+      if (close) {
+        ctx.globalAlpha = b.done ? 1 : 0.5;
+        ctx.drawImage(spr[b.type === 'wall' && b.mat === 'wood' ? 'wallwood' : b.type], 0, 0, S, S, sx, sy, sz, sz);
+        ctx.globalAlpha = 1;
+        if (!b.done) ctx.drawImage(spr.construction, 0, 0, S, S, sx, sy, sz, sz);
+        ctx.fillStyle = col; ctx.fillRect(sx + sz * 0.62, sy + sz * 0.03, sz * 0.2, sz * 0.2); // kingdom banner
+        if (b.hp < b.max) { ctx.fillStyle = '#c33'; ctx.fillRect(sx, sy - sz * 0.08, sz, Math.max(1, z / 10)); ctx.fillStyle = '#4c4'; ctx.fillRect(sx, sy - sz * 0.08, sz * b.hp / b.max, Math.max(1, z / 10)); }
+      } else {
+        ctx.fillStyle = b.type === 'wall' || b.type === 'gate' ? '#d4d4de' : b.type === 'tower' ? '#fff' : col;
+        ctx.fillRect(sx, sy, Math.max(1.5, sz), Math.max(1.5, sz));
+      }
+    }
+  },
+
   drawCreatures(ctx, x0, y0, z, w, h, time) {
     const list = WB.Creatures.list, sprites = WB.Sprites.creature, S = WB.Config.SPRITE;
     const close = z >= WB.Config.DETAIL_ZOOM, dot = Math.max(2, z * 0.9), bar = Math.max(1, z / 10);
@@ -35,11 +55,15 @@ WB.Detail = {
       if (close) {
         const f = c.moving ? (Math.floor(time * 6 + c.id) & 1) : 0, sz = z * 1.25, off = (sz - z) / 2;
         ctx.drawImage(sprites[c.type][f][c.face < 0 ? 1 : 0], 0, 0, S, S, sx - off, sy - off - z * 0.15, sz, sz);
+        if (c.k) { // kingdom flag, with a white stripe for soldiers
+          ctx.fillStyle = WB.Kingdoms.css(c.k); ctx.fillRect(sx + z * 0.05, sy - z * 0.12, z * 0.28, z * 0.2);
+          if (c.role) { ctx.fillStyle = '#fff'; ctx.fillRect(sx + z * 0.05, sy - z * 0.12, z * 0.28, Math.max(1, z * 0.05)); }
+        }
         if (c.hp < c.def.hp) { // health bar when hurt
           ctx.fillStyle = '#c33'; ctx.fillRect(sx, sy - z * 0.25, z, bar);
           ctx.fillStyle = '#4c4'; ctx.fillRect(sx, sy - z * 0.25, z * Math.max(0, c.hp) / c.def.hp, bar);
         }
-      } else { ctx.fillStyle = c.def.color; ctx.fillRect(sx + z / 2 - dot / 2, sy + z / 2 - dot / 2, dot, dot); }
+      } else { ctx.fillStyle = c.k ? WB.Kingdoms.css(c.k) : c.def.color; ctx.fillRect(sx + z / 2 - dot / 2, sy + z / 2 - dot / 2, dot, dot); }
     }
   }
 };
