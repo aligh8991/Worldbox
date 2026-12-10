@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Genesis - God Sandbox</title>
 <!-- Bump the ?v= number on every update so browsers never serve stale files. -->
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -29,11 +29,29 @@
   </div>
 </div>
 
+<div id="hud2">
+  <button id="btn-kingdoms" class="hud-btn" data-icon="crown" aria-label="Kingdom list" title="Kingdoms"><img alt=""></button>
+  <button id="btn-log" class="hud-btn" data-icon="scroll" aria-label="History log" title="History"><img alt=""></button>
+</div>
+
+<div id="sheet" hidden>
+  <div class="sheet-head"><b id="sheet-title"></b><button id="sheet-close">Close</button></div>
+  <div id="sheet-body"></div>
+</div>
+<div id="toast" hidden></div>
+
 <footer id="toolbar">
   <div id="tabs"></div>
   <div id="tools"></div>
   <label id="size-row">Brush <input id="brush-size" type="range" min="1" max="20" value="4"><span id="brush-val">4</span></label>
 </footer>
+
+<div id="lists" hidden>
+  <div class="panel">
+    <div class="panel-head"><b id="lists-title"></b><button id="lists-close">Close</button></div>
+    <div id="lists-body"></div>
+  </div>
+</div>
 
 <div id="slots" hidden>
   <div class="panel">
@@ -44,32 +62,41 @@
 </div>
 
 <!-- Load order matters: each file registers itself on the global WB namespace. -->
-<script src="js/config/config.js?v=3"></script>
-<script src="js/config/creatures.js?v=3"></script>
-<script src="js/core/util.js?v=3"></script>
-<script src="js/core/history.js?v=3"></script>
-<script src="js/world/world.js?v=3"></script>
-<script src="js/world/presets.js?v=3"></script>
-<script src="js/world/worldgen.js?v=3"></script>
-<script src="js/core/camera.js?v=3"></script>
-<script src="js/render/fx.js?v=3"></script>
-<script src="js/render/sprites.js?v=3"></script>
-<script src="js/render/detail.js?v=3"></script>
-<script src="js/render/renderer.js?v=3"></script>
-<script src="js/sim/sim.js?v=3"></script>
-<script src="js/sim/fire.js?v=3"></script>
-<script src="js/sim/volcano.js?v=3"></script>
-<script src="js/sim/creatures.js?v=3"></script>
-<script src="js/powers/powers.js?v=3"></script>
-<script src="js/powers/terrain.js?v=3"></script>
-<script src="js/powers/disasters.js?v=3"></script>
-<script src="js/powers/life.js?v=3"></script>
-<script src="js/core/input.js?v=3"></script>
-<script src="js/core/save.js?v=3"></script>
-<script src="js/ui/icons.js?v=3"></script>
-<script src="js/ui/ui.js?v=3"></script>
-<script src="js/ui/hud.js?v=3"></script>
-<script src="js/core/game.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/config/config.js?v=4"></script>
+<script src="js/config/creatures.js?v=4"></script>
+<script src="js/config/kingdoms.js?v=4"></script>
+<script src="js/core/util.js?v=4"></script>
+<script src="js/core/history.js?v=4"></script>
+<script src="js/world/world.js?v=4"></script>
+<script src="js/world/presets.js?v=4"></script>
+<script src="js/world/worldgen.js?v=4"></script>
+<script src="js/core/camera.js?v=4"></script>
+<script src="js/render/fx.js?v=4"></script>
+<script src="js/render/sprites.js?v=4"></script>
+<script src="js/render/buildsprites.js?v=4"></script>
+<script src="js/render/detail.js?v=4"></script>
+<script src="js/render/renderer.js?v=4"></script>
+<script src="js/sim/sim.js?v=4"></script>
+<script src="js/sim/fire.js?v=4"></script>
+<script src="js/sim/volcano.js?v=4"></script>
+<script src="js/sim/creatures.js?v=4"></script>
+<script src="js/sim/buildings.js?v=4"></script>
+<script src="js/sim/kingdoms.js?v=4"></script>
+<script src="js/sim/economy.js?v=4"></script>
+<script src="js/sim/governor.js?v=4"></script>
+<script src="js/sim/war.js?v=4"></script>
+<script src="js/powers/powers.js?v=4"></script>
+<script src="js/powers/terrain.js?v=4"></script>
+<script src="js/powers/disasters.js?v=4"></script>
+<script src="js/powers/life.js?v=4"></script>
+<script src="js/powers/kingdom.js?v=4"></script>
+<script src="js/core/input.js?v=4"></script>
+<script src="js/core/save.js?v=4"></script>
+<script src="js/ui/icons.js?v=4"></script>
+<script src="js/ui/ui.js?v=4"></script>
+<script src="js/ui/panels.js?v=4"></script>
+<script src="js/ui/hud.js?v=4"></script>
+<script src="js/core/game.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>
