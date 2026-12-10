@@ -14,6 +14,11 @@ WB.HUD = {
     window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); WB.History.undo(); } });
 
     $('btn-save').onclick = () => this.openSlots();
+    $('btn-kingdoms').onclick = () => WB.Panels.openList();
+    $('btn-log').onclick = () => WB.Panels.openLog();
+    $('lists-close').onclick = () => this.closeLists();
+    $('lists').onclick = e => { if (e.target === $('lists')) this.closeLists(); };
+    WB.Panels.init();
     $('slots-close').onclick = () => this.closeSlots();
     $('slots').onclick = e => { if (e.target === $('slots')) this.closeSlots(); };
   },
@@ -21,6 +26,12 @@ WB.HUD = {
   setSpeed(n) {
     WB.State.speed = n;
     document.querySelectorAll('#speed .hud-btn').forEach(b => b.classList.toggle('active', +b.dataset.speed === n));
+  },
+
+  closeLists() { this.$('lists').hidden = true; },
+  toast(msg) {
+    const t = this.$('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
   },
 
   openSlots(msg) { this.renderSlots(msg || ''); this.$('slots').hidden = false; },

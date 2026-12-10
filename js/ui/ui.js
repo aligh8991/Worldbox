@@ -41,7 +41,7 @@ WB.UI = {
 
   selectTab(id) {
     this.tab = id;
-    WB.State.tool = null; // switching tabs deselects
+    WB.State.tool = null; WB.Powers.pending = null; // switching tabs deselects
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.id === id));
     const box = this.$('tools'); box.innerHTML = '';
     for (const p of WB.Powers.inTab(id)) {
@@ -53,6 +53,7 @@ WB.UI = {
     }
   },
   selectTool(id) {
+    WB.Powers.pending = null;
     WB.State.tool = WB.State.tool === id ? null : id;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.id === WB.State.tool));
   },

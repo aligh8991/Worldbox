@@ -2,7 +2,7 @@
    Each letter is a colour from PAL; '.' is transparent. Terrain and creature buttons reuse the
    game's own sprites, so the toolbar matches the map. */
 (function () {
-  const PAL = { K: '#12182b', W: '#f2f5ff', Y: '#ffd43b', O: '#ff8c1a', R: '#e5432b', B: '#3f86e0', L: '#9bc8ff', G: '#5cc24a', N: '#8b5a33', S: '#9ba3b4', T: '#575f73' };
+  const PAL = { K: '#12182b', W: '#f2f5ff', Y: '#ffd43b', O: '#ff8c1a', R: '#e5432b', B: '#3f86e0', L: '#9bc8ff', G: '#5cc24a', P: '#9a5be0', N: '#8b5a33', S: '#9ba3b4', T: '#575f73' };
   const MAP = {
     raise: ['.....YY.....', '....YYYY....', '...YYYYYY...', '.....YY.....', '.....YY.....', '.....YY.....', '.....SS.....', '....SSSS....', '...SSSTSS...', '..SSSTTTSS..', '.SSSTTTTTSS.', 'SSSSSSSSSSSS'],
     lower: ['............', '..GGGGGGGG..', '.GGGGGGGGGG.', '.GNNNNNNNNG.', '..NNNNNNNN..', '.....YY.....', '.....YY.....', '.....YY.....', '...YYYYYY...', '....YYYY....', '.....YY.....', '............'],
@@ -22,6 +22,15 @@
     fast3: ['............', '.Y....Y.....', '.YY...YY....', '.YYY..YYY...', '.YYYY.YYYY..', '.YYYYYYYYYY.', '.YYYY.YYYY..', '.YYY..YYY...', '.YY...YY....', '.Y....Y.....', '............', '............'],
     fast10: ['............', '.O..O..O....', '.OO.OO.OO...', '.OOOOOOOOO..', '.OOOOOOOOOO.', '.OOOOOOOOO..', '.OO.OO.OO...', '.O..O..O....', '............', '............', '............', '............'],
     sun: ['.....Y......', '.Y...Y...Y..', '..Y.YYY.Y...', '...YYYYY....', '.YYYYYYYYY..', '...YYYYY....', '..Y.YYY.Y...', '.Y...Y...Y..', '.....Y......', '............', '............', '............'],
+    bless: ['.....YY.....', '.....YY.....', '.....YY.....', '....YYYY....', 'YYYYYWWYYYYY', 'YYYYYWWYYYYY', '....YYYY....', '.....YY.....', '.....YY.....', '.....YY.....', '............', '............'],
+    curse: ['............', '............', '..PPPPPPPP..', '.PPWWWWWWPP.', 'PPWWPPPPWWPP', 'PPWPPKKPPWPP', 'PPWPPKKPPWPP', 'PPWWPPPPWWPP', '.PPWWWWWWPP.', '..PPPPPPPP..', '............', '............'],
+    peace: ['.......G....', '......GGG...', '..G..GGGG...', '.GGGGGGG....', '..GGGGGG....', '....GG......', '....NN......', '....NN......', '...NN.......', '..NN........', '............', '............'],
+    friendship: ['............', '..RR....RR..', '.RRRR..RRRR.', '.RRRRRRRRRR.', '.RRRRRRRRRR.', '..RRRRRRRR..', '...RRRRRR...', '....RRRR....', '.....RR.....', '............', '............', '............'],
+    spite: ['............', '..RR....RR..', '.RRRR..RRRR.', '.RRRRRRRRRR.', '.RRRR.RRRRR.', '..RRR..RRR..', '...RR.RRR...', '....RR.R....', '.....RR.....', '............', '............', '............'],
+    war: ['S..........S', 'SS........SS', '.SS......SS.', '..SS....SS..', '...SS..SS...', '....SSSS....', '....SSSS....', '...NN..NN...', '..NN....NN..', '.NN......NN.', '............', '............'],
+    rage: ['R....RR....R', '.R...RR...R.', '..R.RRRR.R..', '...RRRRRR...', 'RRRRRYYRRRRR', 'RRRRRYYRRRRR', '...RRRRRR...', '..R.RRRR.R..', '.R...RR...R.', 'R....RR....R', '............', '............'],
+    crown: ['............', '.Y...Y...Y..', '.YY.YYY.YY..', '.YYYYYYYYY..', '.YYYYYYYYY..', '.YRYYBYYRY..', '.YYYYYYYYY..', '............', '............', '............', '............', '............'],
+    scroll: ['.WWWWWWWWW..', 'WWWWWWWWWWW.', '.WTTTTTTTW..', '.WWWWWWWWW..', '.WTTTTTTTW..', '.WWWWWWWWW..', '.WTTTTTT.W..', '.WWWWWWWWW..', 'WWWWWWWWWWW.', '.WWWWWWWWW..', '............', '............'],
     moon: ['....WWWW....', '..WWWW......', '.WWWW.......', '.WWWW.......', 'WWWWW.......', 'WWWWW.......', 'WWWWWW....W.', '.WWWWWW..WW.', '.WWWWWWWWWW.', '..WWWWWWWW..', '....WWWW....', '............']
   };
   const cache = {};
