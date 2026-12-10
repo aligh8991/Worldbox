@@ -1,7 +1,7 @@
 /* core/save.js - 3 manual save slots in the browser's localStorage (no autosave).
-   Tiles are run-length encoded; creatures, fires and cooling lava are stored as small arrays. */
+   Tiles are run-length encoded; creatures, fires, lava, kingdoms and buildings are small arrays. */
 (function () {
-  const VERSION = 1, SLOTS = 3, KEY = n => 'wb.save.' + n, META = n => 'wb.meta.' + n;
+  const VERSION = 2, SLOTS = 3, KEY = n => 'wb.save.' + n, META = n => 'wb.meta.' + n;
   const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = str => { const s = atob(str), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const rle = t => {
@@ -26,9 +26,10 @@
         const meta = { saved: Date.now(), preset: S.worldPreset, seed: S.seed, creatures: WB.Creatures.list.length, thumb: WB.Renderer.mmBase.toDataURL('image/png') };
         const data = { v: VERSION, size: W.size, preset: S.worldPreset, seed: S.seed, time: S.time, dayNight: S.dayNight,
           cam: { x: cam.x, y: cam.y, zoom: cam.zoom }, tiles: b64(rle(W.tiles)),
-          creatures: WB.Creatures.list.map(c => [c.type, c.x, c.y, Math.round(c.hp * 10) / 10, c.age, Math.round(c.hunger), c.cd, c.face]),
+          creatures: WB.Creatures.list.map(c => [c.type, c.x, c.y, Math.round(c.hp * 10) / 10, c.age, Math.round(c.hunger), c.cd, c.face, c.id, c.name, c.traits, c.k, c.role, c.job]),
           fires: [...WB.Fire.fires].map(([i, f]) => [i, f.life]),
-          cooling: [...WB.Volcano.cooling].map(([i, c]) => [i, c.left]) };
+          cooling: [...WB.Volcano.cooling].map(([i, c]) => [i, c.left]),
+          kingdoms: WB.Kingdoms.serialize() };
         localStorage.setItem(KEY(n), JSON.stringify(data));
         localStorage.setItem(META(n), JSON.stringify(meta));
         return { ok: true };
@@ -39,11 +40,12 @@
       let d;
       try { d = JSON.parse(localStorage.getItem(KEY(n))); } catch (e) { d = null; }
       if (!d) return { ok: false, msg: 'Nothing to load in that slot.' };
-      if (d.v !== VERSION || d.size !== WB.Config.WORLD_SIZE) return { ok: false, msg: 'That save does not match this version of the game.' };
+      if ((d.v !== 1 && d.v !== 2) || d.size !== WB.Config.WORLD_SIZE) return { ok: false, msg: 'That save does not match this version of the game.' };
       const W = WB.World, T = WB.T, S = WB.State;
       W.create(d.size);
       W.tiles.set(unrle(unb64(d.tiles), d.size * d.size));
-      WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.History.clear(); WB.Fx.clear();
+      WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.History.clear(); WB.Fx.clear(); WB.Panels.close();
+      WB.Kingdoms.restore(d.kingdoms || null);
       WB.Renderer.newWorld();
       for (const [i, life] of d.fires) if (W.tiles[i] === T.FIRE) WB.Fire.fires.set(i, { life, act: null });
       for (let i = 0; i < W.tiles.length; i++) if (W.tiles[i] === T.FIRE && !WB.Fire.fires.has(i)) W.tiles[i] = T.BURNT;

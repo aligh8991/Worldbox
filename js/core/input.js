@@ -33,9 +33,9 @@ WB.Input = {
     const p = this.pos(e);
     this.pointers.set(e.pointerId, { x: p.x, y: p.y });
     WB.State.cursor = { x: p.x, y: p.y, show: true };
-    if (this.pointers.size >= 2) { WB.History.end(); this.painting = false; this.panning = false; this.startPinch(); return; }
+    if (this.pointers.size >= 2) { this.tap = null; WB.History.end(); this.painting = false; this.panning = false; this.startPinch(); return; }
     const t = this.tool();
-    if (e.button === 1 || e.button === 2 || !t) { this.panning = true; return; }
+    if (e.button === 1 || e.button === 2 || !t) { this.panning = true; this.tap = !t && e.button === 0 ? { x: p.x, y: p.y, t: performance.now() } : null; return; }
     this.painting = true; this.holdAcc = 0; WB.History.begin();
     this.last = this.toTile(p);
     this.use(this.last);
@@ -48,6 +48,7 @@ WB.Input = {
     const dx = p.x - prev.x, dy = p.y - prev.y;
     prev.x = p.x; prev.y = p.y;
     if (this.pointers.size >= 2) { this.updatePinch(); return; }
+    if (this.tap && Math.hypot(p.x - this.tap.x, p.y - this.tap.y) > 8) this.tap = null;
     if (this.panning) { WB.Camera.panBy(dx, dy); return; }
     const t = this.tool();
     if (this.painting && t && t.type === 'brush') {
@@ -59,8 +60,10 @@ WB.Input = {
   },
   up(e) {
     this.pointers.delete(e.pointerId);
+    const tap = this.tap; this.tap = null;
     if (this.pointers.size < 2) this.pinch = null;
     if (this.pointers.size === 0) {
+      if (tap && performance.now() - tap.t < 450) WB.Panels.tap(tap.x, tap.y);
       if (this.painting) WB.History.end();
       this.painting = false; this.panning = false; this.last = null;
       if (e.pointerType !== 'mouse') WB.State.cursor.show = false;

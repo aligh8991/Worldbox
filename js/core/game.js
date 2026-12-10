@@ -14,7 +14,7 @@ WB.Game = {
     WB.State.worldPreset = WB.WorldGen.generate(preset, seed);
     WB.State.seed = seed;
     WB.UI.setSeed(seed);
-    WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.History.clear(); WB.Fx.clear();
+    WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.Kingdoms.reset(); WB.Buildings.reset(); WB.History.clear(); WB.Fx.clear();
     WB.Renderer.newWorld();
     WB.Camera.fitWorld();
   },
