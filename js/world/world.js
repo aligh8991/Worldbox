@@ -8,6 +8,8 @@ WB.World = {
     this.tiles = new Uint8Array(size * size);
     this.chunks = Math.ceil(size / WB.Config.CHUNK);
     this.dirty = new Uint8Array(this.chunks * this.chunks).fill(1);
+    this.owner = new Uint8Array(size * size); // kingdom id per tile (0 = nobody)
+    this.bld = new Uint16Array(size * size);  // building id per tile (0 = none)
     this.minimapDirty = true;
   },
   inBounds(x, y) { return x >= 0 && y >= 0 && x < this.size && y < this.size; },
@@ -20,6 +22,10 @@ WB.World = {
     this.tiles[i] = t;
     this.touch(x, y);
     this.minimapDirty = true;
+  },
+  setOwner(x, y, k) {
+    const i = y * this.size + x;
+    if (this.owner[i] !== k) { this.owner[i] = k; this.touch(x, y); }
   },
   touch(x, y) { // flag the chunk for redraw without changing the tile
     const C = WB.Config.CHUNK;
