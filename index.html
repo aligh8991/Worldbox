@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Genesis - God Sandbox</title>
 <!-- Bump the ?v= number on every update so browsers never serve stale files. -->
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -20,19 +20,22 @@
 </header>
 
 <div id="hud">
-  <button id="btn-save" class="hud-btn" data-icon="save" aria-label="Save or load" title="Save or load"><img alt=""></button>
   <div id="speed">
     <button class="hud-btn" data-speed="0" data-icon="pause" aria-label="Pause" title="Pause"><img alt=""></button>
     <button class="hud-btn" data-speed="1" data-icon="play1" aria-label="Normal speed" title="1x"><img alt=""></button>
     <button class="hud-btn" data-speed="3" data-icon="fast3" aria-label="Speed 3x" title="3x"><img alt=""></button>
     <button class="hud-btn" data-speed="10" data-icon="fast10" aria-label="Speed 10x" title="10x"><img alt=""></button>
+    <button class="hud-btn" data-speed="30" data-icon="fast30" aria-label="Speed 30x" title="30x"><img alt=""></button>
   </div>
 </div>
 
 <div id="hud2">
+  <button id="btn-save" class="hud-btn" data-icon="save" aria-label="Save or load" title="Save or load"><img alt=""></button>
   <button id="btn-kingdoms" class="hud-btn" data-icon="crown" aria-label="Kingdom list" title="Kingdoms"><img alt=""></button>
   <button id="btn-log" class="hud-btn" data-icon="scroll" aria-label="History log" title="History"><img alt=""></button>
 </div>
+
+<div id="feed"></div>
 
 <div id="sheet" hidden>
   <div class="sheet-head"><b id="sheet-title"></b><button id="sheet-close">Close</button></div>
@@ -62,41 +65,41 @@
 </div>
 
 <!-- Load order matters: each file registers itself on the global WB namespace. -->
-<script src="js/config/config.js?v=4"></script>
-<script src="js/config/creatures.js?v=4"></script>
-<script src="js/config/kingdoms.js?v=4"></script>
-<script src="js/core/util.js?v=4"></script>
-<script src="js/core/history.js?v=4"></script>
-<script src="js/world/world.js?v=4"></script>
-<script src="js/world/presets.js?v=4"></script>
-<script src="js/world/worldgen.js?v=4"></script>
-<script src="js/core/camera.js?v=4"></script>
-<script src="js/render/fx.js?v=4"></script>
-<script src="js/render/sprites.js?v=4"></script>
-<script src="js/render/buildsprites.js?v=4"></script>
-<script src="js/render/detail.js?v=4"></script>
-<script src="js/render/renderer.js?v=4"></script>
-<script src="js/sim/sim.js?v=4"></script>
-<script src="js/sim/fire.js?v=4"></script>
-<script src="js/sim/volcano.js?v=4"></script>
-<script src="js/sim/creatures.js?v=4"></script>
-<script src="js/sim/buildings.js?v=4"></script>
-<script src="js/sim/kingdoms.js?v=4"></script>
-<script src="js/sim/economy.js?v=4"></script>
-<script src="js/sim/governor.js?v=4"></script>
-<script src="js/sim/war.js?v=4"></script>
-<script src="js/powers/powers.js?v=4"></script>
-<script src="js/powers/terrain.js?v=4"></script>
-<script src="js/powers/disasters.js?v=4"></script>
-<script src="js/powers/life.js?v=4"></script>
-<script src="js/powers/kingdom.js?v=4"></script>
-<script src="js/core/input.js?v=4"></script>
-<script src="js/core/save.js?v=4"></script>
-<script src="js/ui/icons.js?v=4"></script>
-<script src="js/ui/ui.js?v=4"></script>
-<script src="js/ui/panels.js?v=4"></script>
-<script src="js/ui/hud.js?v=4"></script>
-<script src="js/core/game.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/config/config.js?v=5"></script>
+<script src="js/config/creatures.js?v=5"></script>
+<script src="js/config/kingdoms.js?v=5"></script>
+<script src="js/core/util.js?v=5"></script>
+<script src="js/core/history.js?v=5"></script>
+<script src="js/world/world.js?v=5"></script>
+<script src="js/world/presets.js?v=5"></script>
+<script src="js/world/worldgen.js?v=5"></script>
+<script src="js/core/camera.js?v=5"></script>
+<script src="js/render/fx.js?v=5"></script>
+<script src="js/render/sprites.js?v=5"></script>
+<script src="js/render/buildsprites.js?v=5"></script>
+<script src="js/render/detail.js?v=5"></script>
+<script src="js/render/renderer.js?v=5"></script>
+<script src="js/sim/sim.js?v=5"></script>
+<script src="js/sim/fire.js?v=5"></script>
+<script src="js/sim/volcano.js?v=5"></script>
+<script src="js/sim/creatures.js?v=5"></script>
+<script src="js/sim/buildings.js?v=5"></script>
+<script src="js/sim/kingdoms.js?v=5"></script>
+<script src="js/sim/economy.js?v=5"></script>
+<script src="js/sim/governor.js?v=5"></script>
+<script src="js/sim/war.js?v=5"></script>
+<script src="js/powers/powers.js?v=5"></script>
+<script src="js/powers/terrain.js?v=5"></script>
+<script src="js/powers/disasters.js?v=5"></script>
+<script src="js/powers/life.js?v=5"></script>
+<script src="js/powers/kingdom.js?v=5"></script>
+<script src="js/core/input.js?v=5"></script>
+<script src="js/core/save.js?v=5"></script>
+<script src="js/ui/icons.js?v=5"></script>
+<script src="js/ui/ui.js?v=5"></script>
+<script src="js/ui/panels.js?v=5"></script>
+<script src="js/ui/hud.js?v=5"></script>
+<script src="js/core/game.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>
