@@ -1,6 +1,6 @@
 /* config/kingdoms.js - every tunable number for kingdoms, buildings, races, traits and names. */
 WB.KC = {
-  MAX: 20, FOUND_MIN: 6, FOUND_RADIUS: 9, FOUND_GAP: 40, FOUND_SECONDS: 20,
+  MAX: 20, FOUND_MIN: 6, FOUND_RADIUS: 9, FOUND_GAP: 40, FOUND_SECONDS: 12,
   START: { wood: 60, stone: 10, iron: 0, wheat: 0, flour: 0, bread: 40, apples: 0, dairy: 0, hops: 0, ale: 0, gold: 30 },
   RING: 9,                         // castle wall radius in tiles
   SEASON_S: 240, SEASONS: ['Spring', 'Summer', 'Autumn', 'Winter'],
@@ -45,5 +45,6 @@ WB.BUILD = {
   gate:       { label: 'Gate',       hp: 120, cost: { wood: 4 } },
   tower:      { label: 'Tower',      hp: 250, cost: { stone: 10 } }
 };
-for (const k in WB.BUILD) { const b = WB.BUILD[k]; b.w = b.w || 1; b.time = b.time || 0; b.slots = b.slots || 0; }
+for (const k in WB.BUILD) { const b = WB.BUILD[k]; b.w = b.w || 1; b.time = b.time ? Math.max(3, Math.round(b.time * 0.6)) : 0; b.slots = b.slots || 0; }
+for (const k in WB.KC.RATE) WB.KC.RATE[k] = +(WB.KC.RATE[k] * 1.3).toFixed(3);   // everything produces 30% faster
 WB.KC.RGB = WB.KC.COLORS.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
