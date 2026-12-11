@@ -129,6 +129,16 @@
       WB.Detail.drawBuildings(ctx, x0, y0, z, w, h);
       if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.animTime);
 
+      for (const p of Fx.parts) { // sparks and smoke
+        ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillStyle = p.c;
+        const s = Math.max(2, z * (p.big ? 0.35 : 0.16)); ctx.fillRect((p.x - x0) * z, (p.y - y0) * z, s, s);
+      }
+      if (z >= 4) for (const fl of Fx.floats) { // pop-ups above busy workplaces
+        ctx.globalAlpha = Math.max(0, 1.3 - fl.t); const s = Math.max(3, z * 0.2), px = (fl.x - x0) * z, py = (fl.y - y0) * z;
+        ctx.fillStyle = '#12182b'; ctx.fillRect(px - 1, py - 1, s + 2, s + 2); ctx.fillStyle = fl.c; ctx.fillRect(px, py, s, s);
+      }
+      ctx.globalAlpha = 1;
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let night = 0;
       if (S.dayNight) { const s = Math.sin(S.time / Cn.DAY_LENGTH_S * Math.PI * 2); if (s < 0) night = -s * Cn.NIGHT_MAX_ALPHA; }
@@ -146,6 +156,7 @@
       }
       ctx.globalAlpha = 1;
 
+      this.drawLabels(x0, y0, z);
       if (Fx.rain) this.drawRain(Fx.rain, x0, y0, z);
       if (Fx.flash > 0) { ctx.fillStyle = 'rgba(255,255,230,' + Fx.flash.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h); }
       if (S.cursor.show && S.tool) { // brush outline
@@ -153,6 +164,24 @@
         ctx.beginPath(); ctx.arc(S.cursor.x, S.cursor.y, Math.max(3, (S.brush + 0.5) * z), 0, 6.283); ctx.stroke();
       }
       this.drawMinimap(x0, y0);
+    },
+
+    drawLabels(x0, y0, z) { // kingdom name, popularity bar, war sword and alert above every keep
+      const ctx = this.ctx, w = this.w, h = this.h, size = z >= 8 ? 13 : 11;
+      ctx.font = 'bold ' + size + 'px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+      for (const K of WB.Kingdoms.map.values()) {
+        const sx = (K.keep.x + 0.5 - x0) * z, sy = (K.keep.y - y0) * z - Math.max(8, z * 2.2);
+        if (sx < -120 || sx > w + 120 || sy < -20 || sy > h + 60) continue;
+        const tw = (ctx.measureText(K.name) || {}).width || K.name.length * size * 0.6;
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,12,28,.92)'; ctx.strokeText(K.name, sx, sy);
+        ctx.fillStyle = '#fff'; ctx.fillText(K.name, sx, sy);
+        ctx.fillStyle = '#12182b'; ctx.fillRect(sx - tw / 2 - 1, sy + 2, tw + 2, 8);
+        ctx.fillStyle = WB.Kingdoms.css(K.id); ctx.fillRect(sx - tw / 2, sy + 3, tw, 3);
+        const p = K.popularity / 100; ctx.fillStyle = p > 0.6 ? '#5cc24a' : p > 0.3 ? '#ffd43b' : '#e5432b'; ctx.fillRect(sx - tw / 2, sy + 7, tw * p, 2);
+        if (K.wars.size) { const img = WB.Icons.img('war'); if (img.complete) ctx.drawImage(img, sx - tw / 2 - 17, sy - size, 15, 15); }
+        if (K.alert) { ctx.font = 'bold 10px ui-monospace, Menlo, Consolas, monospace'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeText(K.alert, sx, sy + 12); ctx.fillStyle = K.alert === 'War' || K.alert === 'Famine' || K.alert === 'Unrest' ? '#ff6a4a' : '#ffd43b'; ctx.fillText(K.alert, sx, sy + 12); ctx.textBaseline = 'bottom'; ctx.font = 'bold ' + size + 'px ui-monospace, Menlo, Consolas, monospace'; }
+      }
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     },
 
     drawRain(R, x0, y0, z) { // falling streaks and ripples inside the brush circle

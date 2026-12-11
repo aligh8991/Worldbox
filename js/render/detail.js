@@ -36,12 +36,17 @@ WB.Detail = {
         ctx.globalAlpha = b.done ? 1 : 0.5;
         ctx.drawImage(spr[b.type === 'wall' && b.mat === 'wood' ? 'wallwood' : b.type], 0, 0, S, S, sx, sy, sz, sz);
         ctx.globalAlpha = 1;
-        if (!b.done) ctx.drawImage(spr.construction, 0, 0, S, S, sx, sy, sz, sz);
+        if (!b.done) {
+          ctx.drawImage(spr.construction, 0, 0, S, S, sx, sy, sz, sz);
+          const def = WB.BUILD[b.type]; ctx.fillStyle = '#12182b'; ctx.fillRect(sx, sy + sz - Math.max(3, z / 5), sz, Math.max(3, z / 5));
+          ctx.fillStyle = '#3f86e0'; ctx.fillRect(sx, sy + sz - Math.max(3, z / 5), sz * Math.min(1, b.prog / def.time), Math.max(3, z / 5)); // build progress
+        }
         ctx.fillStyle = col; ctx.fillRect(sx + sz * 0.62, sy + sz * 0.03, sz * 0.2, sz * 0.2); // kingdom banner
         if (b.hp < b.max) { ctx.fillStyle = '#c33'; ctx.fillRect(sx, sy - sz * 0.08, sz, Math.max(1, z / 10)); ctx.fillStyle = '#4c4'; ctx.fillRect(sx, sy - sz * 0.08, sz * b.hp / b.max, Math.max(1, z / 10)); }
       } else {
-        ctx.fillStyle = b.type === 'wall' || b.type === 'gate' ? '#d4d4de' : b.type === 'tower' ? '#fff' : col;
-        ctx.fillRect(sx, sy, Math.max(1.5, sz), Math.max(1.5, sz));
+        const s = Math.max(2, sz), FLAT = { house: col, keep: '#fff', wall: '#d4d4de', gate: '#d4d4de', tower: '#fff', farm: '#e0c050', orchard: '#e5432b', hopfarm: '#5cc24a', mill: '#f0e8d0', bakery: '#e0a050', dairy: '#f4f0e8', woodcutter: '#8b5a33', quarry: '#9ba3b4', mine: '#6b6f7c', brewery: '#e0a050', inn: '#ffd43b', church: '#9bc8ff', barracks: '#e5432b', stockpile: '#a8743c', granary: '#e0c878' };
+        if (b.type === 'keep') { ctx.fillStyle = col; ctx.fillRect(sx - 1.5, sy - 1.5, s + 3, s + 3); }
+        ctx.fillStyle = FLAT[b.type] || col; ctx.fillRect(sx, sy, s, s); // colour tells the building type when zoomed out
       }
     }
   },
@@ -53,7 +58,12 @@ WB.Detail = {
       const sx = (c.rx - x0) * z, sy = (c.ry - y0) * z;
       if (sx < -2 * z || sy < -2 * z || sx > w + z || sy > h + z) continue;
       if (close) {
-        const f = c.moving ? (Math.floor(time * 6 + c.id) & 1) : 0, sz = z * 1.25, off = (sz - z) / 2;
+        const f = c.moving || c.working ? (Math.floor(time * (c.working ? 3 : 6) + c.id) & 1) : 0, sz = z * 1.25, off = (sz - z) / 2;
+        if (c.k) { // a ring in the kingdom colour under every citizen; soldiers get a white edge
+          ctx.globalAlpha = 0.7; ctx.fillStyle = WB.Kingdoms.css(c.k); ctx.beginPath(); ctx.ellipse(sx + z / 2, sy + z * 0.95, z * 0.42, z * 0.16, 0, 0, 6.283); ctx.fill();
+          if (c.role) { ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, z / 12); ctx.stroke(); }
+          ctx.globalAlpha = 1;
+        }
         ctx.drawImage(sprites[c.type][f][c.face < 0 ? 1 : 0], 0, 0, S, S, sx - off, sy - off - z * 0.15, sz, sz);
         if (c.k) { // kingdom flag, with a white stripe for soldiers
           ctx.fillStyle = WB.Kingdoms.css(c.k); ctx.fillRect(sx + z * 0.05, sy - z * 0.12, z * 0.28, z * 0.2);
@@ -63,7 +73,9 @@ WB.Detail = {
           ctx.fillStyle = '#c33'; ctx.fillRect(sx, sy - z * 0.25, z, bar);
           ctx.fillStyle = '#4c4'; ctx.fillRect(sx, sy - z * 0.25, z * Math.max(0, c.hp) / c.def.hp, bar);
         }
-      } else { ctx.fillStyle = c.k ? WB.Kingdoms.css(c.k) : c.def.color; ctx.fillRect(sx + z / 2 - dot / 2, sy + z / 2 - dot / 2, dot, dot); }
+      } else { const col = c.k ? WB.Kingdoms.css(c.k) : c.def.color, d2 = c.role ? dot * 1.6 : dot; // soldiers are bigger with a white rim
+        ctx.fillStyle = col; ctx.fillRect(sx + z / 2 - d2 / 2, sy + z / 2 - d2 / 2, d2, d2);
+        if (c.role) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(sx + z / 2 - d2 / 2, sy + z / 2 - d2 / 2, d2, d2); } }
     }
   }
 };
