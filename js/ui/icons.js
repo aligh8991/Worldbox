@@ -21,6 +21,7 @@
     play1: ['............', '...W........', '...WWW......', '...WWWWW....', '...WWWWWWW..', '...WWWWWWWW.', '...WWWWWWW..', '...WWWWW....', '...WWW......', '...W........', '............', '............'],
     fast3: ['............', '.Y....Y.....', '.YY...YY....', '.YYY..YYY...', '.YYYY.YYYY..', '.YYYYYYYYYY.', '.YYYY.YYYY..', '.YYY..YYY...', '.YY...YY....', '.Y....Y.....', '............', '............'],
     fast10: ['............', '.O..O..O....', '.OO.OO.OO...', '.OOOOOOOOO..', '.OOOOOOOOOO.', '.OOOOOOOOO..', '.OO.OO.OO...', '.O..O..O....', '............', '............', '............', '............'],
+    fast30: ['............', '.R..R..R.RR.', '.RR.RR.RRRR.', '.RRRRRRRRRR.', '.RRRRRRRRRR.', '.RRRRRRRRRR.', '.RR.RR.RRRR.', '.R..R..R.RR.', '............', '............', '............', '............'],
     sun: ['.....Y......', '.Y...Y...Y..', '..Y.YYY.Y...', '...YYYYY....', '.YYYYYYYYY..', '...YYYYY....', '..Y.YYY.Y...', '.Y...Y...Y..', '.....Y......', '............', '............', '............'],
     bless: ['.....YY.....', '.....YY.....', '.....YY.....', '....YYYY....', 'YYYYYWWYYYYY', 'YYYYYWWYYYYY', '....YYYY....', '.....YY.....', '.....YY.....', '.....YY.....', '............', '............'],
     curse: ['............', '............', '..PPPPPPPP..', '.PPWWWWWWPP.', 'PPWWPPPPWWPP', 'PPWPPKKPPWPP', 'PPWPPKKPPWPP', 'PPWWPPPPWWPP', '.PPWWWWWWPP.', '..PPPPPPPP..', '............', '............'],
@@ -42,6 +43,10 @@
   }
   WB.Icons = {
     get(name) { return cache[name] || (cache[name] = draw(MAP[name])); },
+    img(name) { // an Image element for drawing on the map
+      const k = 'img_' + name; if (!cache[k]) { cache[k] = new Image(); cache[k].src = this.get(name); }
+      return cache[k];
+    },
     fromCanvas(key, cv) { return cache[key] || (cache[key] = cv.toDataURL()); },
     forPower(p) { // terrain tiles and creatures use the game's sprites, everything else a named icon
       if (p.tile !== undefined) return this.fromCanvas('t' + p.tile, WB.Sprites.tile[p.tile][0][0]);

@@ -41,6 +41,7 @@
       const rels = KS.list().filter(o => o !== K).map(o => ({ o, r: Math.round(KS.relation(K.id, o.id)) })).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).slice(0, 6);
       const ev = KS.events.filter(e => e.a === K.id || e.b === K.id).slice(0, 3);
       const body =
+        kv('Now', K.alert ? '<span style="color:#ff6a4a">' + K.alert + '</span>' : K.doing) +
         kv('Ruler', ruler ? ruler.name + (ruler.traits ? ' (' + ruler.traits.join(', ') + ')' : '') : 'none') +
         kv('Age', day(K.age * 1) + ' days') + kv('Season', KC.SEASONS[WB.Economy.season()]) + kv('Castle stage', K.stage) +
         kv('Population', K.pop + ' of ' + K.housing + ' housing') + kv('Soldiers', K.soldiers + (K.siege ? ' + ' + K.siege + ' siege engines' : '')) +
@@ -78,7 +79,8 @@
     openLog() {
       const ev = WB.Kingdoms.events;
       $('lists-title').textContent = 'History';
-      $('lists-body').innerHTML = ev.length ? ev.map(e => '<div class="evrow"><span class="dim">Day ' + (day(e.t) + 1) + '</span> ' + e.text + '</div>').join('') : '<div class="dim">Nothing has happened yet.</div>';
+      $('lists-body').innerHTML = ev.length ? ev.map(e => '<div class="evrow" data-x="' + e.x + '" data-y="' + e.y + '"><span class="dim">Day ' + (day(e.t) + 1) + '</span> ' + e.text + '</div>').join('') : '<div class="dim">Nothing has happened yet.</div>';
+      $('lists-body').querySelectorAll('.evrow').forEach(r => { r.onclick = () => { if (+r.dataset.x || +r.dataset.y) { WB.Camera.centerOn(+r.dataset.x, +r.dataset.y); WB.HUD.closeLists(); } }; });
       $('lists').hidden = false;
     }
   };

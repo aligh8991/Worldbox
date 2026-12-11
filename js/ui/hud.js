@@ -28,6 +28,16 @@ WB.HUD = {
     document.querySelectorAll('#speed .hud-btn').forEach(b => b.classList.toggle('active', +b.dataset.speed === n));
   },
 
+  feed(text, x, y, kid) { // pop-up news; tap one to jump to where it happened
+    const box = this.$('feed'); if (!box) return;
+    for (const el of box.children) if (el.dataset.t === text) return;
+    const el = document.createElement('div'); el.className = 'fitem'; el.dataset.t = text; el.textContent = text;
+    if (kid) el.style.borderLeftColor = WB.Kingdoms.css(kid);
+    el.onclick = () => { if (x || y) WB.Camera.centerOn(x, y); el.remove(); };
+    box.appendChild(el);
+    while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => el.remove(), 8000);
+  },
   closeLists() { this.$('lists').hidden = true; },
   toast(msg) {
     const t = this.$('toast'); t.textContent = msg; t.hidden = false;
