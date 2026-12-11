@@ -7,7 +7,7 @@ WB.Sim = {
     const step = 1 / WB.Config.TICK_HZ;
     this.acc += dt;
     let n = 0;
-    while (this.acc >= step && n < 5) { this.acc -= step; n++; for (const s of this.systems) s(step); }
-    if (n === 5) this.acc = 0; // fell behind, drop the backlog
+    while (this.acc >= step && n < 12) { this.acc -= step; n++; for (const s of this.systems) s(step); }
+    if (n === 12) this.acc = 0; // fell behind, drop the backlog
   }
 };

@@ -111,7 +111,8 @@
       if (dx * dx + dy * dy <= (c.role === 'archer' ? 25 : 2)) {
         if (Math.random() < 0.15) {
           o.hp -= c.def.dmg * (0.5 + Math.random()) * (c.k ? WB.Kingdoms.combatMult(c) : 1);
-          if (o.hp <= 0) { this.kill(o); if (hunt || c.def.diet === 'meat') c.hunger = Math.max(0, c.hunger - 200); }
+          WB.Fx.spark(o.x + 0.5, o.y + 0.5, c.k ? '#ffd43b' : '#e5432b', 3);
+          if (o.hp <= 0) { WB.Fx.spark(o.x + 0.5, o.y + 0.5, '#e5432b', 10); this.kill(o); if (hunt || c.def.diet === 'meat') c.hunger = Math.max(0, c.hunger - 200); }
         }
       } else if (this.chance(c, 0.3) && !this.stepToward(c, o.x, o.y) && c.k) WB.Kingdoms.steer(c); // blocked by a wall: hack at it
     },
@@ -120,7 +121,7 @@
       if (this.crowded(c)) return;
       const d = DIRS8[(Math.random() * 8) | 0];
       const kid = this.spawn(c.type, c.x + d[0], c.y + d[1], false, true);
-      if (kid) { if (c.k) kid.k = c.k; c.cd = m.cd = 400; c.hunger += 20; m.hunger += 20; }
+      if (kid) { if (c.k) kid.k = c.k; c.cd = m.cd = 250; c.hunger += 20; m.hunger += 20; }
     },
 
     think(c) {
@@ -142,7 +143,11 @@
       if (def.fear.length) { const f = this.nearest(c, 5, o => def.fear.includes(o.type)); if (f) { if (this.chance(c, 0.4)) this.stepAway(c, f.x, f.y); return; } }
       if (c.k) { // citizens: soldiers fight wolves and enemy kingdoms, civilians fight wolves and flee soldiers
         const h = this.nearest(c, 7, o => o.type === 'wolf' || WB.War.hostile(c, o));
-        if (h) { if (c.role || h.type === 'wolf') this.engage(c, h, false); else if (this.chance(c, 0.4)) this.stepAway(c, h.x, h.y); return; }
+        if (h) {
+          if (!c.role && h.type !== 'wolf') { if (this.chance(c, 0.4)) this.stepAway(c, h.x, h.y); return; }
+          const ignore = c.role && h.type !== 'wolf' && !h.role && (h.x - c.x) ** 2 + (h.y - c.y) ** 2 > 9; // soldiers keep pressing the siege
+          if (!ignore) { this.engage(c, h, false); return; }
+        }
       } else if (def.foes.length) { const f = this.nearest(c, 6, o => def.foes.includes(o.type)); if (f) { this.engage(c, f, false); return; } }
       if (c.hunger > 100 && !c.k) {
         // villagers forage first and only hunt when really hungry; predators hunt as soon as they are hungry

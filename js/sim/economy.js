@@ -3,6 +3,7 @@
    taxes arrive, popularity moves toward its target, newcomers arrive or leave. */
 (function () {
   const KC = WB.KC, T = WB.T, R = KC.RATE, BD = WB.BUILD;
+  const FLOAT = { woodcutter: '#a8743c', quarry: '#cfd4de', mine: '#9ba3b4', farm: '#e0c050', mill: '#f0e8d0', bakery: '#e0a050', orchard: '#e5432b', dairy: '#ffffff', hopfarm: '#5cc24a', brewery: '#e0a050', inn: '#ffd43b' };
   const FOOD = ['wheat', 'flour', 'bread', 'apples', 'dairy', 'hops', 'ale'];
 
   WB.Economy = {
@@ -58,10 +59,12 @@
         const t = W.get(b.x, b.y);
         if (t === T.LAVA || t === T.WATER || t === T.DEEP) { WB.Buildings.destroy(b, 0); if (K.dead) return; continue; }
         if (t === T.FIRE && (b.hp -= 8) <= 0) { WB.Buildings.destroy(b, 0); if (K.dead) return; continue; }
+        if (b.hp < b.max * 0.5 && (K.age + b.id) % 2 === 0) WB.Fx.smoke(b.x + 0.5, b.y);
         const w = K.work.get(b.id); if (!w) continue;
         const e = w.m * mod;
         if (!b.res || (K.age + b.id) % 15 === 0) b.res = this.scan(b);
         const r = b.res;
+        if ((K.age + b.id) % 5 === 0) WB.Fx.float(b.x, b.y, FLOAT[b.type] || '#fff'); // a little pop-up for each delivery
         switch (b.type) {
           case 'woodcutter': if (r.forest > 0) { const q = R.wood * e * (K.race === 'elf' ? 1.25 : 1) * (sea === 3 ? 0.8 : 1); S.wood += q; b.acc += q; if (b.acc >= 10) { b.acc -= 10; this.consume(b, T.FOREST, T.GRASS); } } break;
           case 'quarry': if (r.mount + r.hill > 0) { const q = R.stone * e * (dwarf ? 1.3 : 1); S.stone += q; b.acc += q; if (b.acc >= 15) { b.acc -= 15; if (!this.consume(b, T.MOUNTAIN, T.HILL)) this.consume(b, T.HILL, T.GRASS); } } break;
@@ -107,7 +110,7 @@
 
       // newcomers and leavers
       const food = S.bread + S.apples + S.dairy;
-      if (K.popularity > 58 && pop < housing && food > pop * 2 && Math.random() < 0.06) WB.Kingdoms.immigrant(K);
+      if (K.popularity > 58 && pop < housing && food > pop * 2 && Math.random() < 0.12) WB.Kingdoms.immigrant(K);
       if (K.popularity < 22 && pop > 4 && Math.random() < 0.06) WB.Kingdoms.emigrant(K);
 
       // blessings, curses, rage
@@ -118,6 +121,7 @@
       // territory grows with the population
       const rad = Math.min(30, 14 + 1.4 * Math.sqrt(pop));
       if (rad > K.radius + 1) { K.radius = rad; WB.Kingdoms.claim(K); }
+      K.alert = pop && K.hungry > pop * 0.3 ? 'Famine' : K.popularity < 25 ? 'Unrest' : K.wars.size ? 'War' : K.rage > 0 ? 'Raging' : K.curse > 0 ? 'Cursed' : '';
       if (K.pop === 0 && K.age > 60 && K.blds.length) WB.Kingdoms.fall(K, 0);
     }
   };

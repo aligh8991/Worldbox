@@ -33,14 +33,29 @@
       for (const E of list) { const d = Math.hypot(E.keep.x - K.keep.x, E.keep.y - K.keep.y); if (d < bd) { bd = d; best = E; } }
       return best;
     },
-    adjacent(c, K, foes) { // an enemy building next to this unit
+    adjacent(c, K, foes) { // an enemy building next to this unit (the chosen breach point first)
+      let first = null;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const b = WB.Buildings.at(c.x + dx, c.y + dy);
-        if (b && b.k !== K.id && foes.some(E => E.id === b.k)) return b;
+        if (b && b.k !== K.id && foes.some(E => E.id === b.k)) { if (b.id === K.breach[b.k]) return b; if (!first) first = b; }
       }
-      return null;
+      return first;
     },
-    damage(b, dmg, byK) { b.hp -= dmg; if (b.hp <= 0) WB.Buildings.destroy(b, byK.id); },
+    target(c, K, E) { // where this soldier heads: the keep once inside, a fresh gap in the wall, or the breach point
+      if (Math.hypot(c.x - E.keep.x, c.y - E.keep.y) < WB.KC.RING - 1) return E.keep;
+      const gap = K.gap[E.id];
+      if (gap && KS().sec - gap.t < 120) return gap;
+      return WB.Buildings.list.get(K.breach[E.id]) || E.keep;
+    },
+    damage(b, dmg, byK) {
+      b.hp -= dmg; WB.Fx.spark(b.x + 0.5, b.y + 0.5, '#ffd43b', 2);
+      const V = KS().get(b.k), key = 'a' + b.k + (b.type === 'keep' ? 'k' : ''), now = KS().sec;
+      if (V && (!byK.atk[key] || now - byK.atk[key] > 45)) {
+        byK.atk[key] = now;
+        KS().log(byK.name + ' is attacking ' + V.name + (b.type === 'keep' ? "'s keep!" : "'s " + WB.BUILD[b.type].label.toLowerCase() + '.'), byK.id, V.id, b.x, b.y);
+      }
+      if (b.hp <= 0) { if (b.type === 'wall' || b.type === 'gate' || b.type === 'tower') byK.gap[b.k] = { x: b.x, y: b.y, t: now }; WB.Buildings.destroy(b, byK.id); }
+    },
 
     steerSoldier(c, K) {
       const C = WB.Creatures;
@@ -48,9 +63,9 @@
       const foes = this.enemies(K);
       if (foes.length && K.soldiers >= 3) {
         const b = this.adjacent(c, K, foes);
-        if (b) { if (Math.random() < 0.1) this.damage(b, (c.role === 'archer' ? 1.5 : 2.2) * WB.Kingdoms.combatMult(c), K); return true; }
-        const E = this.nearestKeep(K, foes);
-        if (C.chance(c, 0.25)) C.stepToward(c, E.keep.x, E.keep.y);
+        if (b) { if (Math.random() < 0.2) this.damage(b, (c.role === 'archer' ? 1.5 : 2.2) * WB.Kingdoms.combatMult(c), K); return true; }
+        const E = this.nearestKeep(K, foes), T2 = this.target(c, K, E);
+        if (C.chance(c, 0.35)) C.stepToward(c, T2.x, T2.y);
         return true;
       }
       if (Math.hypot(c.x - K.keep.x, c.y - K.keep.y) > 8 && C.chance(c, 0.3)) { C.stepToward(c, K.keep.x, K.keep.y); return true; }
@@ -77,13 +92,25 @@
       return true;
     },
 
-    second() { // towers shoot enemies and wolves in range
+    second() {
+      for (const K of KS().list()) for (const id of K.wars) { // pick the weakest wall or gate nearest the attackers as the breach point
+        const E = KS().get(id); if (!E) continue;
+        if (WB.Buildings.list.has(K.breach[id]) && KS().sec - (K.breachT[id] || 0) < 90) continue;
+        let best = null, bd = 1e9;
+        for (const b of E.blds) {
+          if (b.type !== 'wall' && b.type !== 'gate') continue;
+          const d = Math.hypot(b.x - K.keep.x, b.y - K.keep.y) - (b.type === 'gate' ? 6 : 0) + b.hp / 40;
+          if (d < bd) { bd = d; best = b; }
+        }
+        if (best) { K.breach[id] = best.id; K.breachT[id] = KS().sec; }
+      }
+      // towers shoot enemies and wolves in range
       for (const K of KS().list()) {
         if (K.soldiers < 1) continue;
         for (const b of K.blds) {
           if (b.type !== 'tower' || !b.done) continue;
           const t = WB.Creatures.nearest({ x: b.x, y: b.y }, 8, o => this.hostileK(K, o));
-          if (t && (t.hp -= 5) <= 0) WB.Creatures.kill(t);
+          if (t) { WB.Fx.spark(t.x + 0.5, t.y + 0.5, '#fff', 3); if ((t.hp -= 5) <= 0) WB.Creatures.kill(t); }
         }
       }
     }

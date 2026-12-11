@@ -16,7 +16,13 @@
     list() { return [...this.map.values()]; },
     at(x, y) { const W = WB.World; if (!W.inBounds(x, y)) return null; const o = W.owner[y * W.size + x]; return o ? this.map.get(o) || null : null; },
     css(id) { return KC.COLORS[(id - 1) % KC.COLORS.length]; },
-    log(text, a, b) { this.events.unshift({ t: WB.State.time, text, a: a || 0, b: b || 0 }); if (this.events.length > 80) this.events.pop(); },
+    log(text, a, b, x, y) { // x, y = where it happened (tapping the pop-up jumps there)
+      const K = this.map.get(a) || this.map.get(b);
+      if (x === undefined && K) { x = K.keep.x; y = K.keep.y; }
+      this.events.unshift({ t: WB.State.time, text, a: a || 0, b: b || 0, x: x || 0, y: y || 0 });
+      if (this.events.length > 80) this.events.pop();
+      if (WB.HUD && WB.HUD.feed) WB.HUD.feed(text, x, y, a || b);
+    },
     person(id) { for (const c of WB.Creatures.list) if (c.id === id) return c; return null; },
 
     /* ---- people ---- */
@@ -79,7 +85,7 @@
       const id = nextK++, race = members[0].type;
       let name; do { name = pick(KC.KN_A) + pick(KC.KN_B); } while (this.list().some(k => k.name === name));
       const K = { id, name, race, keep: site, stage: 0, radius: 14, rulerId: 0, stock: Object.assign({}, KC.START), tax: 1, ration: 1,
-        popularity: 50, age: 0, rev: 0, bless: 0, curse: 0, rage: 0, wars: new Set(), warT: {}, taxCd: 0, blds: [], ring: null, gates: false, noSite: {},
+        popularity: 50, age: 0, rev: 0, bless: 0, curse: 0, rage: 0, wars: new Set(), warT: {}, taxCd: 0, blds: [], ring: null, gates: false, noSite: {}, doing: 'Settling in', alert: '', atk: {}, breach: {}, breachT: {}, gap: {},
         pop: 0, soldiers: 0, siege: 0, hungry: 0, housing: 8, work: new Map(), dead: false };
       this.map.set(id, K);
       WB.Buildings.place(K, 'keep', site.x, site.y, true);
@@ -190,7 +196,8 @@
       if (c.role) return WB.War.steerSoldier(c, K);
       const b = c.job && WB.Buildings.list.get(c.job);
       const tx = b ? b.x : K.keep.x, ty = b ? b.y : K.keep.y, lim = b ? 3 : KC.RING;
-      if (Math.hypot(c.x - tx, c.y - ty) > lim) { if (C.chance(c, 0.1)) C.stepToward(c, tx, ty); return true; }
+      if (Math.hypot(c.x - tx, c.y - ty) > lim) { c.working = false; if (C.chance(c, 0.1)) C.stepToward(c, tx, ty); return true; }
+      c.working = !!b; // standing at the workplace: drawn as busy
       return false;
     },
 
@@ -210,7 +217,7 @@
       const L = this.list();
       for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
         const A = L[i], B = L[j], d = Math.hypot(A.keep.x - B.keep.x, A.keep.y - B.keep.y), r = this.relation(A.id, B.id);
-        let delta = d < 70 ? -0.03 : -r * 0.002;
+        let delta = d < 70 ? -0.05 : -r * 0.002;
         if (d < 70 && A.race === B.race) delta *= 0.6;
         if (A.wars.has(B.id)) delta -= 0.1;
         if (r >= 60) delta += 0.05;
@@ -234,7 +241,7 @@
       this.reset(); WB.Buildings.reset();
       if (!d) return;
       nextK = d.next;
-      for (const o of d.k) { const K = Object.assign({}, o, { wars: new Set(o.wars), blds: [], ring: null, noSite: {}, taxCd: 0, pop: 0, soldiers: 0, siege: 0, hungry: 0, housing: 8, work: new Map(), dead: false }); this.map.set(K.id, K); }
+      for (const o of d.k) { const K = Object.assign({}, o, { wars: new Set(o.wars), blds: [], ring: null, noSite: {}, doing: 'Growing', alert: '', atk: {}, breach: {}, breachT: {}, gap: {}, taxCd: 0, pop: 0, soldiers: 0, siege: 0, hungry: 0, housing: 8, work: new Map(), dead: false }); this.map.set(K.id, K); }
       const W = WB.World;
       for (const r of d.b) {
         const K = this.map.get(r[2]); if (!K) continue;

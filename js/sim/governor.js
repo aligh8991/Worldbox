@@ -57,6 +57,7 @@
       }
       const food = S.bread + S.apples + S.dairy;
       K.ration = food > pop * 12 ? 2 : food < pop * 3 ? 0 : 1;
+      K.doing = K.wars.size ? 'At war' : 'Growing';
       this.jobs(K); this.recruit(K); this.walls(K); this.build(K); this.diplomacy(K);
     },
 
@@ -80,7 +81,7 @@
       const barracks = K.blds.find(b => b.type === 'barracks' && b.done);
       if (!barracks) return;
       const S = K.stock, war = K.wars.size > 0 || K.rage > 0, C = WB.Creatures;
-      if (K.soldiers < Math.floor(K.pop * (war ? 0.35 : 0.12)) && S.gold >= 6) {
+      if (K.soldiers < Math.floor(K.pop * (war ? 0.35 : 0.16)) && S.gold >= 6) {
         const c = C.list.find(o => o.k === K.id && !o.dead && !o.role && o.id !== K.rulerId && o.age >= o.def.breedAge * 0.4);
         if (c) {
           if (S.iron >= 1 && Math.random() < (K.race === 'elf' ? 0.35 : 0.65)) { S.iron -= 1; S.gold -= 6; c.role = 'swordsman'; }
@@ -88,7 +89,7 @@
           if (c.role) c.job = 0;
         }
       }
-      if (war && K.pop >= 30) {
+      if (war && K.pop >= 24) {
         const rams = C.list.filter(o => o.k === K.id && o.role === 'ram').length, cats = C.list.filter(o => o.k === K.id && o.role === 'catapult').length;
         let u = null;
         if (rams < 2 && S.wood >= 6 && S.gold >= 10) { u = C.spawn('ram', barracks.x, barracks.y, true, true); if (u) { S.wood -= 6; S.gold -= 10; u.role = 'ram'; } }
@@ -113,7 +114,7 @@
       if (pop >= 12 && !n('quarry')) want.push('quarry');
       if (pop >= 25 && !n('mine')) want.push('mine');
       if (pop >= 25 && !n('church')) want.push('church');
-      if ((pop >= 18 || war) && !n('barracks')) want.push('barracks');
+      if ((pop >= 14 || war) && !n('barracks')) want.push('barracks');
       if (pop >= 12 && !n('stockpile') || (S.wood > (KC.CAP_BASE + KC.CAP_STOCK * n('stockpile')) * 0.85 && n('stockpile') < 3)) want.push('stockpile');
       if (pop >= 15 && n('granary') < 1 + Math.floor(pop / 50)) want.push('granary');
       if (K.noSite.quarry && S.stone < 40 && S.gold >= 30) { S.stone += 10; S.gold -= 30; } // no rock nearby: buy stone from merchants
@@ -121,14 +122,14 @@
         if (!can(K, t) || (K.noSite[t] && WB.Kingdoms.sec - K.noSite[t] < 30)) continue;
         const s = this.site(K, t);
         if (!s) { K.noSite[t] = WB.Kingdoms.sec; continue; }
-        if (WB.Buildings.place(K, t, s.x, s.y, false)) { pay(K, t); return; }
+        if (WB.Buildings.place(K, t, s.x, s.y, false)) { pay(K, t); K.doing = 'Building a ' + BD[t].label.toLowerCase(); return; }
       }
     },
 
     walls(K) { // castle stages: 1 wooden palisade, 2 stone walls and gates, 3 towers
       const S = K.stock, B = WB.Buildings, pop = K.pop, f = K.wars.size ? 0.6 : 1, m = dwarfMult(K), log = WB.Kingdoms.log.bind(WB.Kingdoms);
       if (K.stage === 0) {
-        if (pop >= 16 * f && S.wood >= 25) { K.stage = 1; K.ring = this.ring(K); log(K.name + ' began building a wooden palisade.', K.id); }
+        if (pop >= 12 * f && S.wood >= 25) { K.stage = 1; K.ring = this.ring(K); log(K.name + ' began building a wooden palisade.', K.id); }
         return;
       }
       if (!K.ring) K.ring = this.ring(K);
@@ -143,7 +144,7 @@
           if (up < 6 && S.stone >= 1) { b.mat = 'stone'; b.max = 200 * m; b.hp = Math.min(b.max, b.hp + 140 * m); S.stone -= 1; up++; } else missing++;
         }
       }
-      if (K.stage === 1) { if (!missing && pop >= 35 * f && S.stone >= 40) { K.stage = 2; log(K.name + ' began building stone walls and gates.', K.id); } return; }
+      if (K.stage === 1) { if (!missing && pop >= 28 * f && S.stone >= 40) { K.stage = 2; log(K.name + ' began building stone walls and gates.', K.id); } return; }
       if (!K.gates && S.wood >= 4) {
         for (const g of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
           let best = null, bd = 1e9;
@@ -154,7 +155,7 @@
         }
         K.gates = true; S.wood = Math.max(0, S.wood - 16);
       }
-      if (K.stage === 2) { if (!missing && K.gates && pop >= 55 * f && S.stone >= 60) { K.stage = 3; log(K.name + ' began raising towers.', K.id); } return; }
+      if (K.stage === 2) { if (!missing && K.gates && pop >= 42 * f && S.stone >= 60) { K.stage = 3; log(K.name + ' began raising towers.', K.id); } return; }
       for (let i = 0; i < K.ring.length; i += 12) {
         const t = K.ring[i], b = B.at(t.x, t.y);
         if (b && b.type === 'wall' && S.stone >= 10) { b.type = 'tower'; b.max = 250 * m; b.hp = b.max; b.mat = 'stone'; S.stone -= 10; break; }
@@ -167,7 +168,7 @@
         if (O === K) continue;
         const d = Math.hypot(O.keep.x - K.keep.x, O.keep.y - K.keep.y), r = KS.relation(K.id, O.id);
         if (K.wars.has(O.id)) { const dur = KS.sec - (K.warT[O.id] || 0); if (r > -25 || dur > 600 || (K.soldiers === 0 && O.soldiers === 0 && dur > 90)) WB.War.peace(K, O); }
-        else if (d < 90 && r <= -70 && K.soldiers >= 4 && K.soldiers >= O.soldiers * 0.6) WB.War.declare(K, O);
+        else if (d < 110 && r <= -60 && K.soldiers >= 4 && K.soldiers >= O.soldiers * 0.6) WB.War.declare(K, O);
       }
     }
   };

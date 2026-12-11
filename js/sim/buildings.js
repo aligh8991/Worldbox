@@ -51,6 +51,12 @@
       for (let i = 0; i < fp.length; i += 2) if (W.inBounds(fp[i], fp[i + 1])) W.bld[fp[i + 1] * W.size + fp[i]] = 0;
       this.list.delete(b.id);
       if (K) K.blds = K.blds.filter(o => o !== b);
+      if (by) { // destroyed in war: scorched ground and a burst of sparks
+        const H = WB.History, prev = H.attr; H.attr = H.NONE;
+        for (let i = 0; i < fp.length; i += 2) if (W.get(fp[i], fp[i + 1]) === T.GRASS || W.get(fp[i], fp[i + 1]) === T.FOREST) W.set(fp[i], fp[i + 1], T.BURNT);
+        H.attr = prev;
+        WB.Fx.spark(b.x + 0.5, b.y + 0.5, '#e5432b', 14); WB.Fx.spark(b.x + 0.5, b.y + 0.5, '#ffd43b', 8);
+      }
       if (b.type === 'keep' && K && !K.dead) WB.Kingdoms.fall(K, by);
     }
   };
