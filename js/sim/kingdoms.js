@@ -57,10 +57,10 @@
     /* ---- founding ---- */
     keepSite(cx, cy) {
       const W = WB.World, B = WB.Buildings;
-      for (let r = 0; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      for (let r = 0; r <= 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const x = cx + dx, y = cy + dy;
-        if (x < 10 || y < 10 || x > W.size - 11 || y > W.size - 11 || !B.free('keep', x, y, 0)) continue;
+        if (x < 14 || y < 14 || x > W.size - 15 || y > W.size - 15 || !B.free('keep', x, y, 0, 2)) continue;
         let ok = true;
         for (const k of this.map.values()) if (Math.hypot(k.keep.x - x, k.keep.y - y) < KC.FOUND_GAP) { ok = false; break; }
         if (ok) return { x, y };
@@ -84,16 +84,17 @@
     found(members, site) {
       const id = nextK++, race = members[0].type;
       let name; do { name = pick(KC.KN_A) + pick(KC.KN_B); } while (this.list().some(k => k.name === name));
-      const K = { id, name, race, keep: site, stage: 0, radius: 14, rulerId: 0, stock: Object.assign({}, KC.START), tax: 1, ration: 1,
+      const K = { id, name, race, keep: site, stage: 0, radius: 20, rulerId: 0, stock: Object.assign({}, KC.START), tax: 1, ration: 1,
         popularity: 50, age: 0, rev: 0, bless: 0, curse: 0, rage: 0, wars: new Set(), warT: {}, taxCd: 0, blds: [], ring: null, gates: false, noSite: {}, doing: 'Settling in', alert: '', atk: {}, breach: {}, breachT: {}, gap: {},
         pop: 0, soldiers: 0, siege: 0, hungry: 0, housing: 8, work: new Map(), dead: false };
       this.map.set(id, K);
       WB.Buildings.place(K, 'keep', site.x, site.y, true);
       this.claim(K);
+      WB.World.forCircle(site.x, site.y, 10, (tx, ty) => { if (WB.World.get(tx, ty) === WB.T.FOREST) WB.World.set(tx, ty, WB.T.GRASS); }); // a clearing for the town
       for (const m of members) { m.k = id; m.job = 0; m.stay = 0; }
       const ruler = pick(members); K.rulerId = ruler.id;
       let placed = 0;
-      for (let r = 3; r < 7 && placed < 2; r++) for (let a = 0; a < 8 && placed < 2; a++) {
+      for (let r = 6; r < 11 && placed < 2; r++) for (let a = 0; a < 8 && placed < 2; a++) {
         if (WB.Buildings.place(K, 'house', Math.round(site.x + r * Math.cos(a * 0.785)), Math.round(site.y + r * Math.sin(a * 0.785)), true)) placed++;
       }
       this.log(ruler.name + ' founded the ' + WB.Kingdoms.raceName(race) + ' kingdom of ' + name + '.', id);
@@ -110,7 +111,7 @@
     },
     release(K) {
       const W = WB.World;
-      for (let y = K.keep.y - 34; y <= K.keep.y + 34; y++) for (let x = K.keep.x - 34; x <= K.keep.x + 34; x++)
+      for (let y = K.keep.y - 52; y <= K.keep.y + 52; y++) for (let x = K.keep.x - 52; x <= K.keep.x + 52; x++)
         if (W.inBounds(x, y) && W.owner[y * W.size + x] === K.id) W.setOwner(x, y, 0);
     },
 
@@ -178,26 +179,46 @@
     },
 
     /* what a citizen does when nothing urgent is happening: walk to work, stay near home */
+    travel(c, x, y) { // short hops walk straight, longer trips follow a flow field around obstacles
+      if (Math.hypot(c.x - x, c.y - y) > 10) WB.Nav.advance(c, x, y, c.k); else WB.Creatures.stepToward(c, x, y);
+    },
+    explore(c, K, radius) { // idle people walk somewhere, rest a while, then go somewhere else
+      const C = WB.Creatures;
+      if (c.rest > 0) { c.rest--; return true; }
+      if (!c.goal) {
+        if (Math.random() > 0.04) return false; // stand and jitter a little first
+        for (let i = 0; i < 8; i++) {
+          const a = Math.random() * 6.283, d = 10 + Math.random() * radius;
+          const gx = Math.round(c.x + Math.cos(a) * d), gy = Math.round(c.y + Math.sin(a) * d);
+          if (C.passable(c.def, gx, gy, c) && (!K || Math.hypot(gx - K.keep.x, gy - K.keep.y) < K.radius + 6)) { c.goal = { x: gx, y: gy, t: 0 }; break; }
+        }
+        return false;
+      }
+      const g = c.goal; g.t++;
+      if (Math.hypot(c.x - g.x, c.y - g.y) < 3 || g.t > 1200) { c.goal = null; c.rest = 30 + ((Math.random() * 90) | 0); return true; }
+      if (C.chance(c, 0.1)) this.travel(c, g.x, g.y);
+      return true;
+    },
     steer(c) {
       const C = WB.Creatures;
       if (c.fleeTo) {
         if (Math.hypot(c.x - c.fleeTo.x, c.y - c.fleeTo.y) < 3) { c.fleeTo = null; return false; }
-        if (C.chance(c, 0.1)) C.stepToward(c, c.fleeTo.x, c.fleeTo.y);
+        if (C.chance(c, 0.1)) this.travel(c, c.fleeTo.x, c.fleeTo.y);
         return true;
       }
-      if (!c.k) { // loose villagers drift toward others of their race, so settlements can form
-        const o = C.nearest(c, 30, x => x.type === c.type && !x.k && !x.dead && !x.fleeTo);
-        if (!o) return false;
-        if (C.lastD > 9) { if (C.chance(c, 0.15)) C.stepToward(c, o.x, o.y); }
+      if (!c.k) { // loose villagers drift toward others of their race (so settlements can form), or roam far looking for them
+        const o = C.nearest(c, 40, x => x.type === c.type && !x.k && !x.dead && !x.fleeTo);
+        if (!o) return this.explore(c, null, 140);
+        if (C.lastD > 9) { if (C.chance(c, 0.15)) this.travel(c, o.x, o.y); }
         else if (Math.random() < 0.05) { const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][(Math.random() * 4) | 0]; C.move(c, d[0], d[1]); }
         return true;
       }
       const K = this.map.get(c.k); if (!K) return false;
       if (c.role) return WB.War.steerSoldier(c, K);
       const b = c.job && WB.Buildings.list.get(c.job);
-      const tx = b ? b.x : K.keep.x, ty = b ? b.y : K.keep.y, lim = b ? 3 : KC.RING;
-      if (Math.hypot(c.x - tx, c.y - ty) > lim) { c.working = false; if (C.chance(c, 0.1)) C.stepToward(c, tx, ty); return true; }
-      c.working = !!b; // standing at the workplace: drawn as busy
+      if (!b) { c.working = false; return this.explore(c, K, 40); }
+      if (Math.hypot(c.x - b.x, c.y - b.y) > 5) { c.working = false; if (C.chance(c, 0.1)) this.travel(c, b.x, b.y); return true; }
+      c.working = true; // standing at the workplace: drawn as busy
       return false;
     },
 

@@ -14,13 +14,13 @@
       const id = W.bld[y * W.size + x];
       return id ? this.list.get(id) || null : null;
     },
-    footprint(type, x, y) {
-      const w = BD[type].w, o = (w - 1) >> 1, out = [];
-      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) out.push(x - o + i, y - o + j);
+    footprint(type, x, y) { // (x, y) is the centre tile; the footprint is w by h tiles around it
+      const d = BD[type], ox = (d.w - 1) >> 1, oy = (d.h - 1) >> 1, out = [];
+      for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) out.push(x - ox + i, y - oy + j);
       return out;
     },
-    free(type, x, y, kid) { // can this building stand here? (land, no other building, not another kingdom's land)
-      const W = WB.World, fp = this.footprint(type, x, y);
+    free(type, x, y, kid, margin) { // can this building stand here? (land, no other building within margin, not another kingdom's land)
+      const W = WB.World, fp = this.footprint(type, x, y), d = BD[type], m = margin || 0;
       for (let i = 0; i < fp.length; i += 2) {
         const tx = fp[i], ty = fp[i + 1];
         if (!W.inBounds(tx, ty)) return false;
@@ -28,10 +28,15 @@
         if (LAND.indexOf(W.tiles[j]) < 0 || W.bld[j]) return false;
         if (W.owner[j] && W.owner[j] !== kid) return false;
       }
+      if (m) { // keep a lane free around it so people can walk between buildings
+        const fx = x - ((d.w - 1) >> 1), fy = y - ((d.h - 1) >> 1);
+        for (let j = fy - m; j < fy + d.h + m; j++) for (let i = fx - m; i < fx + d.w + m; i++) if (W.inBounds(i, j) && W.bld[j * W.size + i]) return false;
+      }
       return true;
     },
     place(K, type, x, y, instant, mat) {
-      if (!this.free(type, x, y, K.id)) return null;
+      if (!this.free(type, x, y, K.id, type === 'wall' || type === 'gate' || type === 'tower' ? 0 : 1)) return null;
+      if (WB.Nav) WB.Nav.dirty = true;
       const W = WB.World, def = BD[type];
       let hp = def.hp * (type !== 'keep' && K.race === 'dwarf' && (type === 'wall' || type === 'gate' || type === 'tower') ? 1.5 : 1);
       if (type === 'wall' && mat === 'stone') hp = 200 * (K.race === 'dwarf' ? 1.5 : 1);
@@ -42,6 +47,8 @@
         W.bld[fp[i + 1] * W.size + fp[i]] = b.id;
         if (W.get(fp[i], fp[i + 1]) === T.FOREST) W.set(fp[i], fp[i + 1], T.GRASS);
       }
+      const d = BD[type], ox = (d.w - 1) >> 1, oy = (d.h - 1) >> 1; // woodcutters aside, trees are cleared one tile around every building
+      for (let j = y - oy - 1; j <= y - oy + d.h; j++) for (let i = x - ox - 1; i <= x - ox + d.w; i++) if (W.get(i, j) === T.FOREST && type !== 'woodcutter') W.set(i, j, T.GRASS);
       return b;
     },
     destroy(b, by) {
@@ -50,6 +57,7 @@
       const fp = this.footprint(b.type, b.x, b.y);
       for (let i = 0; i < fp.length; i += 2) if (W.inBounds(fp[i], fp[i + 1])) W.bld[fp[i + 1] * W.size + fp[i]] = 0;
       this.list.delete(b.id);
+      if (WB.Nav) WB.Nav.dirty = true;
       if (K) K.blds = K.blds.filter(o => o !== b);
       if (by) { // destroyed in war: scorched ground and a burst of sparks
         const H = WB.History, prev = H.attr; H.attr = H.NONE;

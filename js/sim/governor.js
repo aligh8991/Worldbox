@@ -27,8 +27,8 @@
         case 'woodcutter': return near(x, y, 4, [T.FOREST]) >= 4;
         case 'quarry': return near(x, y, 3, [T.MOUNTAIN, T.HILL]) >= 3;
         case 'mine': return near(x, y, 3, [T.MOUNTAIN]) >= 2;
-        case 'farm': case 'hopfarm': return near(x, y, 2, [T.GRASS]) >= 7;
-        case 'orchard': case 'dairy': return near(x, y, 2, [T.GRASS]) >= 6;
+        case 'farm': case 'hopfarm': return near(x, y, 2, [T.GRASS]) >= 11;
+        case 'orchard': case 'dairy': return near(x, y, 2, [T.GRASS]) >= 10;
         default: return true;
       }
     },
@@ -37,10 +37,10 @@
       let best = null, bs = 1e9;
       for (let dy = -maxR; dy <= maxR; dy++) for (let dx = -maxR; dx <= maxR; dx++) {
         const d = Math.hypot(dx, dy);
-        if (d < 3 || d > maxR || (!inside && d > KC.RING - 1.2 && d < KC.RING + 1.2)) continue;
+        if (d < 5 || d > maxR || (!inside && d > KC.RING - 1.2 && d < KC.RING + 1.2)) continue;
         const x = K.keep.x + dx, y = K.keep.y + dy;
         if (inside && ((x + y) & 1)) continue; // leave walking gaps
-        if (!B.free(type, x, y, K.id) || !this.fits(type, x, y)) continue;
+        if (!B.free(type, x, y, K.id, 1) || !this.fits(type, x, y)) continue;
         const s = d + Math.random() * 3;
         if (s < bs) { bs = s; best = { x, y }; }
       }

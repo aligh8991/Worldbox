@@ -30,7 +30,7 @@
 
     scan(b) { // what natural resources are near this building
       const W = WB.World, res = { forest: 0, mount: 0, hill: 0, grass: 0 };
-      W.forCircle(b.x, b.y, 5, (x, y) => {
+      W.forCircle(b.x, b.y, 7, (x, y) => {
         const t = W.get(x, y);
         if (t === T.FOREST) res.forest++; else if (t === T.MOUNTAIN) res.mount++; else if (t === T.HILL) res.hill++; else if (t === T.GRASS) res.grass++;
       });
@@ -39,7 +39,7 @@
     },
     consume(b, from, to) { // use up one natural tile (a tree, a rock) near the building
       const W = WB.World; let best = null, bd = 99;
-      W.forCircle(b.x, b.y, 5, (x, y) => { if (W.get(x, y) === from) { const d = (x - b.x) ** 2 + (y - b.y) ** 2; if (d < bd) { bd = d; best = [x, y]; } } });
+      W.forCircle(b.x, b.y, 7, (x, y) => { if (W.get(x, y) === from) { const d = (x - b.x) ** 2 + (y - b.y) ** 2; if (d < bd) { bd = d; best = [x, y]; } } });
       if (best) { W.set(best[0], best[1], to); return true; }
       return false;
     },
@@ -119,7 +119,7 @@
       if (K.rage > 0) K.rage--;
 
       // territory grows with the population
-      const rad = Math.min(30, 14 + 1.4 * Math.sqrt(pop));
+      const rad = Math.min(42, 20 + 1.8 * Math.sqrt(pop));
       if (rad > K.radius + 1) { K.radius = rad; WB.Kingdoms.claim(K); }
       K.alert = pop && K.hungry > pop * 0.3 ? 'Famine' : K.popularity < 25 ? 'Unrest' : K.wars.size ? 'War' : K.rage > 0 ? 'Raging' : K.curse > 0 ? 'Cursed' : '';
       if (K.pop === 0 && K.age > 60 && K.blds.length) WB.Kingdoms.fall(K, 0);

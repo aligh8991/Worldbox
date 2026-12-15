@@ -8,7 +8,7 @@
   let nextId = 1;
 
   WB.Creatures = {
-    list: [], cells: [], gw: 0, counts: {}, lastD: 0,
+    list: [], cells: [], used: [], gw: 0, counts: {}, lastD: 0,
 
     reset() { this.list = []; this.counts = {}; nextId = 1; },
 
@@ -55,11 +55,12 @@
     },
 
     /* ---------- simulation ---------- */
-    buildCells() {
+    buildCells() { // spatial grid for neighbour searches; only the cells in use are cleared
       this.gw = Math.ceil(WB.World.size / CELL);
-      if (this.cells.length !== this.gw * this.gw) this.cells = Array.from({ length: this.gw * this.gw }, () => []);
-      else for (const a of this.cells) a.length = 0;
-      for (const c of this.list) if (!c.dead) this.cells[(c.y >> 3) * this.gw + (c.x >> 3)].push(c);
+      if (this.cells.length !== this.gw * this.gw) { this.cells = Array.from({ length: this.gw * this.gw }, () => []); this.used = []; }
+      for (const i of this.used) this.cells[i].length = 0;
+      this.used.length = 0;
+      for (const c of this.list) if (!c.dead) { const i = (c.y >> 3) * this.gw + (c.x >> 3), a = this.cells[i]; if (!a.length) this.used.push(i); a.push(c); }
     },
     nearest(c, r, pred) {
       const gw = this.gw, x0 = Math.max(0, (c.x - r) >> 3), x1 = Math.min(gw - 1, (c.x + r) >> 3);

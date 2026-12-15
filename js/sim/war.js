@@ -57,28 +57,32 @@
       if (b.hp <= 0) { if (b.type === 'wall' || b.type === 'gate' || b.type === 'tower') byK.gap[b.k] = { x: b.x, y: b.y, t: now }; WB.Buildings.destroy(b, byK.id); }
     },
 
+    strike(c, K, b) { if (Math.random() < 0.55) this.damage(b, (c.role === 'archer' ? 1.5 : 2.2) * WB.Kingdoms.combatMult(c), K); },
+
     steerSoldier(c, K) {
       const C = WB.Creatures;
       if (c.role === 'ram' || c.role === 'catapult') return this.steerSiege(c, K);
       const foes = this.enemies(K);
-      if (foes.length && K.soldiers >= 3) {
-        const b = this.adjacent(c, K, foes);
-        if (b) { if (Math.random() < 0.2) this.damage(b, (c.role === 'archer' ? 1.5 : 2.2) * WB.Kingdoms.combatMult(c), K); return true; }
-        const E = this.nearestKeep(K, foes), T2 = this.target(c, K, E);
-        if (C.chance(c, 0.35)) C.stepToward(c, T2.x, T2.y);
+      if (foes.length && K.soldiers >= 3) { // march on the nearest enemy keep along the shared flow field
+        const E = this.nearestKeep(K, foes);
+        if (C.chance(c, 0.35)) {
+          const r = WB.Nav.advance(c, E.keep.x, E.keep.y, K.id);
+          if (r.blocker && foes.some(F => F.id === r.blocker.k)) this.strike(c, K, r.blocker);
+          else if (!r.moved) { const b = this.adjacent(c, K, foes); if (b) this.strike(c, K, b); }
+        }
         return true;
       }
-      if (Math.hypot(c.x - K.keep.x, c.y - K.keep.y) > 8 && C.chance(c, 0.3)) { C.stepToward(c, K.keep.x, K.keep.y); return true; }
-      return false;
+      return WB.Kingdoms.explore(c, K, 14); // peacetime: patrol near home
     },
     steerSiege(c, K) {
       const C = WB.Creatures, foes = this.enemies(K);
-      if (!foes.length || K.soldiers < 2) { if (Math.hypot(c.x - K.keep.x, c.y - K.keep.y) > 6 && C.chance(c, 0.5)) C.stepToward(c, K.keep.x, K.keep.y); return true; }
+      if (!foes.length || K.soldiers < 2) { WB.Kingdoms.explore(c, K, 8); return true; }
       const E = this.nearestKeep(K, foes);
       if (c.role === 'ram') {
-        const b = this.adjacent(c, K, foes);
-        if (b) { if (Math.random() < 0.25) this.damage(b, 14, K); return true; }
-        if (C.chance(c, 0.5)) C.stepToward(c, E.keep.x, E.keep.y);
+        if (C.chance(c, 0.5)) {
+          const r = WB.Nav.advance(c, E.keep.x, E.keep.y, K.id), b = r.blocker || (r.moved ? null : this.adjacent(c, K, foes));
+          if (b && foes.some(F => F.id === b.k) && Math.random() < 0.5) this.damage(b, 14, K);
+        }
         return true;
       }
       let target = null, bd = 1e9;
@@ -86,8 +90,8 @@
         if (b.k === K.id || !foes.some(F => F.id === b.k)) continue;
         const d = (b.x - c.x) ** 2 + (b.y - c.y) ** 2; if (d < bd) { bd = d; target = b; }
       }
-      if (!target) { if (C.chance(c, 0.5)) C.stepToward(c, E.keep.x, E.keep.y); return true; }
-      if (bd > 64) { if (C.chance(c, 0.5)) C.stepToward(c, target.x, target.y); }
+      if (!target) { if (C.chance(c, 0.5)) WB.Nav.advance(c, E.keep.x, E.keep.y, K.id); return true; }
+      if (bd > 100) { if (C.chance(c, 0.5)) WB.Nav.advance(c, target.x, target.y, K.id); }
       else if (Math.random() < 0.15) this.damage(target, 12, K);
       return true;
     },
