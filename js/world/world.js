@@ -22,6 +22,7 @@ WB.World = {
     this.tiles[i] = t;
     this.touch(x, y);
     this.minimapDirty = true;
+    this.navDirty = true;
   },
   setOwner(x, y, k) {
     const i = y * this.size + x;
