@@ -44,6 +44,7 @@
       const W = WB.World, T = WB.T, S = WB.State;
       W.create(d.size);
       W.tiles.set(unrle(unb64(d.tiles), d.size * d.size));
+      WB.Nav.reset();
       WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.History.clear(); WB.Fx.clear(); WB.Panels.close();
       WB.Kingdoms.restore(d.kingdoms || null);
       WB.Renderer.newWorld();

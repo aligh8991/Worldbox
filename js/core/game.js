@@ -15,7 +15,7 @@ WB.Game = {
     WB.State.seed = seed;
     WB.UI.setSeed(seed);
     WB.Fire.reset(); WB.Volcano.reset(); WB.Creatures.reset(); WB.Kingdoms.reset(); WB.Buildings.reset(); WB.History.clear(); WB.Fx.clear();
-    WB.Renderer.newWorld();
+    WB.Renderer.newWorld(); WB.Nav.reset();
     WB.Camera.fitWorld();
   },
   frame(now) {
