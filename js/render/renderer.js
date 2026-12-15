@@ -20,8 +20,8 @@
       this.mmBase = document.createElement('canvas');
       this.mmBase.width = this.mmBase.height = C.MINIMAP_SIZE;
       this.mmBaseCtx = this.mmBase.getContext('2d');
-      this.img = this.ctx.createImageData(C.CHUNK, C.CHUNK);
-      this.glowImg = this.ctx.createImageData(C.CHUNK, C.CHUNK);
+      this.img = this.ctx.createImageData(C.CHUNK * 2, C.CHUNK * 2);       // terrain is drawn at 2x2 pixels per tile
+      this.glowImg = this.ctx.createImageData(C.CHUNK * 2, C.CHUNK * 2);
       this.ownImg = this.ctx.createImageData(C.CHUNK, C.CHUNK);
       window.addEventListener('resize', () => this.resize());
       this.resize();
@@ -37,52 +37,79 @@
       this.chunkData = new Array(WB.World.chunks * WB.World.chunks).fill(null);
       this.lastMM = 0;
     },
-    canvasAt(list, i) {
-      if (!list[i]) { list[i] = document.createElement('canvas'); list[i].width = list[i].height = WB.Config.CHUNK; }
+    canvasAt(list, i, size) {
+      if (!list[i]) { list[i] = document.createElement('canvas'); list[i].width = list[i].height = size || WB.Config.CHUNK; }
       return list[i];
     },
 
+    /* Terrain at 2x2 pixels per tile: tile borders are ragged and blended, slopes are lit from the
+       north-west, grass has soft patches, coasts get foam, water/lava/fire animate in 4 frames. */
     renderChunk(cx, cy) {
-      const Cn = WB.Config, C = Cn.CHUNK, W = WB.World, T = WB.T, COL = WB.TILE_COLORS, size = W.size, tiles = W.tiles;
+      const Cn = WB.Config, C = Cn.CHUNK, P = C * 2, W = WB.World, T = WB.T, COL = WB.TILE_COLORS, size = W.size, tiles = W.tiles;
       const idx = cy * W.chunks + cx;
       const cd = this.chunkData[idx] || (this.chunkData[idx] = { frames: [], glow: [], own: [], n: 1, hasGlow: false, hasOwn: false });
-      let anim = false, glow = false;
+      const base = this.img.data, g = this.glowImg.data, anim = [];
+      let glow = false;
+      const at = (x, y, fb) => (x < 0 || y < 0 || x >= size || y >= size) ? fb : tiles[y * size + x];
+      const hash = (a, b) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) & 255; };
+      const put = (o, r, gr, b) => { base[o] = r; base[o + 1] = gr; base[o + 2] = b; base[o + 3] = 255; };
+      const water = (o, tt, f, hs, wx, wy, foam) => {
+        const c = COL[tt];
+        let sh = WAVE[(((wx + wy * 2) >> 2) + f * 2 + (hs >> 6)) & 7] * (tt === T.DEEP ? 0.5 : 1) + ((hs & 7) - 3);
+        if (tt === T.WATER) { if (foam && ((hs + f * 3) & 3) < 2) sh += 42; else if ((hs * 7 + f * 3 + wx + wy) % 53 === 0) sh += 30; }
+        put(o, c[0] + sh, c[1] + sh, c[2] + sh);
+      };
+      const lava = (o, f, hs, wx, wy) => { const sh = LAVAW[((wx >> 1) * 2 + (wy >> 1) + f * 2 + (hs & 3)) & 7]; put(o, 150 + sh, 44 + sh * 0.8, 14 + sh * 0.15); };
+      const fire = (o, f, hs, wx, wy) => { const sh = FIREW[(wx * 7 + wy * 3 + f * 3 + hs) & 7]; put(o, 255, 130 + sh, 30 + sh * 0.3); };
+      const H = [0, 1, 2.2, 3, 3.3, 4.5, 6.5, 7.5, 2.8, 3, 2.9, 3];
+      const isLand = t => t >= T.SAND && t !== T.DEEP;
+
       for (let ly = 0; ly < C; ly++) for (let lx = 0; lx < C; lx++) {
         const x = cx * C + lx, y = cy * C + ly;
-        if (x >= size || y >= size) continue;
+        if (x >= size || y >= size) { for (let s = 0; s < 4; s++) base[(((ly * 2 + (s >> 1)) * P) + lx * 2 + (s & 1)) * 4 + 3] = 0; continue; }
         const t = tiles[y * size + x];
-        if (t <= T.WATER || t === T.LAVA || t === T.FIRE) anim = true;
-        if (t === T.LAVA || t === T.FIRE) glow = true;
+        const tW = at(x - 1, y, t), tE = at(x + 1, y, t), tN = at(x, y - 1, t), tS = at(x, y + 1, t);
+        const tNW = at(x - 1, y - 1, t), tNE = at(x + 1, y - 1, t), tSW = at(x - 1, y + 1, t), tSE = at(x + 1, y + 1, t);
+        const lit = (H[tN] + H[tW]) - (H[tS] + H[tE]);
+        const coast = t === T.WATER && (isLand(tN) || isLand(tS) || isLand(tE) || isLand(tW));
+        const wet = t === T.SAND && (tN <= 1 || tS <= 1 || tE <= 1 || tW <= 1);
+        for (let s = 0; s < 4; s++) {
+          const sx = s & 1, sy = s >> 1, wx = x * 2 + sx, wy = y * 2 + sy, hs = hash(wx, wy);
+          const o = (((ly * 2 + sy) * P) + lx * 2 + sx) * 4;
+          const nx = sx ? tE : tW, ny = sy ? tS : tN, nd = sx ? (sy ? tSE : tNE) : (sy ? tSW : tNW);
+          let tt = t; // ragged borders: sub-pixels beside a different tile sometimes take its type
+          if (nx !== t && (hs & 7) < 3) tt = nx; else if (ny !== t && ((hs >> 3) & 7) < 3) tt = ny; else if (nd !== t && ((hs >> 6) & 3) === 0) tt = nd;
+          const c0 = COL[tt];
+          if (tt === T.WATER || tt === T.DEEP) { water(o, tt, 0, hs, wx, wy, coast); anim.push(o, tt, hs, wx, wy, coast ? 1 : 0); continue; }
+          if (tt === T.LAVA) { lava(o, 0, hs, wx, wy); anim.push(o, tt, hs, wx, wy, 0); glow = true; continue; }
+          if (tt === T.FIRE) { fire(o, 0, hs, wx, wy); anim.push(o, tt, hs, wx, wy, 0); glow = true; continue; }
+          const n = (hs & 7) - 3; let sh = n;
+          switch (tt) {
+            case T.GRASS: sh = ((((x >> 2) * 7 + (y >> 2) * 13) & 7) - 3) * 2 + n + (hs % 29 === 0 ? 14 : 0); break;
+            case T.FOREST: sh = -14 + n * 2 + ((hs & 15) < 3 ? 18 : 0); break;
+            case T.HILL: sh = lit * 7 + n * 2 + (((wx + wy) >> 2) & 1) * 4; break;
+            case T.MOUNTAIN: sh = lit * 10 + n * 3 + ((((wx * 3 + wy * 5) >> 3) & 3) - 1) * 6 + (hs % 41 === 0 ? 24 : 0); break;
+            case T.SNOW: sh = lit * 4 + n + (hs % 37 === 0 ? 12 : 0); break;
+            case T.SAND: sh = n * 2 - (wet ? 14 : 0) + ((wx + wy * 3) % 9 === 0 ? -8 : 0); break;
+            case T.DESERT: sh = ((((wx + wy * 2) >> 2) & 3) * 4) - 6 + n; break;
+            case T.BURNT: sh = n * 2; break;
+          }
+          put(o, c0[0] + sh, c0[1] + sh, c0[2] + sh * (tt === T.FOREST ? 0.6 : 1));
+          if (tt === T.BURNT && hs % 61 === 0) put(o, 230, 90, 20);
+        }
       }
-      cd.n = anim ? Cn.ANIM_FRAMES : 1; cd.hasGlow = glow;
-      const d = this.img.data, g = this.glowImg.data;
+      cd.n = anim.length ? Cn.ANIM_FRAMES : 1; cd.hasGlow = glow;
       for (let f = 0; f < cd.n; f++) {
         if (glow) g.fill(0);
-        for (let ly = 0; ly < C; ly++) {
-          for (let lx = 0; lx < C; lx++) {
-            const x = cx * C + lx, y = cy * C + ly, o = (ly * C + lx) * 4;
-            if (x >= size || y >= size) { d[o + 3] = 0; continue; }
-            const t = tiles[y * size + x], c = COL[t], hs = ((x * 73856093) ^ (y * 19349663)) & 7;
-            let r = c[0], gr = c[1], b = c[2], sh;
-            if (t === T.WATER || t === T.DEEP) { // drifting ripples and sparkle
-              sh = WAVE[(((x + y * 2) >> 1) + f * 2 + (hs >> 2)) & 7] * (t === T.DEEP ? 0.5 : 1) + (hs - 3);
-              if (t === T.WATER && (hs * 7 + f * 3 + x + y) % 29 === 0) sh += 34;
-              r += sh; gr += sh; b += sh;
-            } else if (t === T.LAVA) { // pulsing glow
-              sh = LAVAW[(x * 2 + y + f * 2 + (hs & 3)) & 7];
-              r += sh; gr += sh * 0.8; b += sh * 0.15;
-            } else if (t === T.FIRE) {
-              sh = FIREW[(x * 7 + y * 3 + f * 3 + hs) & 7];
-              r += sh; gr += sh; b += sh * 0.3;
-            } else { sh = (hs - 3) * 3; r += sh; gr += sh; b += sh; }
-            d[o] = r; d[o + 1] = gr; d[o + 2] = b; d[o + 3] = 255; // clamped array
-            if (t === T.LAVA || t === T.FIRE) { g[o] = r; g[o + 1] = gr; g[o + 2] = b; g[o + 3] = 255; }
-          }
+        for (let i = 0; i < anim.length; i += 6) {
+          const o = anim[i], tt = anim[i + 1], hs = anim[i + 2], wx = anim[i + 3], wy = anim[i + 4];
+          if (tt === T.LAVA) lava(o, f, hs, wx, wy); else if (tt === T.FIRE) fire(o, f, hs, wx, wy); else water(o, tt, f, hs, wx, wy, anim[i + 5]);
+          if (tt === T.LAVA || tt === T.FIRE) { g[o] = base[o]; g[o + 1] = base[o + 1]; g[o + 2] = base[o + 2]; g[o + 3] = 255; }
         }
-        this.canvasAt(cd.frames, f).getContext('2d').putImageData(this.img, 0, 0);
-        if (glow) this.canvasAt(cd.glow, f).getContext('2d').putImageData(this.glowImg, 0, 0);
+        this.canvasAt(cd.frames, f, P).getContext('2d').putImageData(this.img, 0, 0);
+        if (glow) this.canvasAt(cd.glow, f, P).getContext('2d').putImageData(this.glowImg, 0, 0);
       }
-      // kingdom territory: a tint with a bright outline, one layer per chunk
+      // kingdom territory: a tint with a bright outline, one layer per chunk (1 pixel per tile)
       const ow = W.owner, od = this.ownImg.data; let any = false;
       for (let ly = 0; ly < C; ly++) for (let lx = 0; lx < C; lx++) {
         const x = cx * C + lx, y = cy * C + ly, o = (ly * C + lx) * 4;
@@ -91,7 +118,7 @@
         any = true;
         const col = WB.KC.RGB[(k - 1) % WB.KC.RGB.length];
         const edge = x === 0 || ow[y * size + x - 1] !== k || x === size - 1 || ow[y * size + x + 1] !== k || y === 0 || ow[(y - 1) * size + x] !== k || y === size - 1 || ow[(y + 1) * size + x] !== k;
-        od[o] = col[0]; od[o + 1] = col[1]; od[o + 2] = col[2]; od[o + 3] = edge ? 170 : 34;
+        od[o] = col[0]; od[o + 1] = col[1]; od[o + 2] = col[2]; od[o + 3] = edge ? 130 : 30;
       }
       cd.hasOwn = any;
       if (any) this.canvasAt(cd.own, 0).getContext('2d').putImageData(this.ownImg, 0, 0);
@@ -117,17 +144,14 @@
           const cd = this.chunkData[idx], fi = frame % cd.n;
           const sx = Math.round((cx * C - x0) * z), sy = Math.round((cy * C - y0) * z);
           const ex = Math.round(((cx + 1) * C - x0) * z), ey = Math.round(((cy + 1) * C - y0) * z);
-          ctx.drawImage(cd.frames[fi], 0, 0, C, C, sx, sy, ex - sx, ey - sy);
+          ctx.drawImage(cd.frames[fi], 0, 0, C * 2, C * 2, sx, sy, ex - sx, ey - sy);
           if (cd.hasGlow) glows.push(cd.glow[fi], sx, sy, ex - sx, ey - sy);
           if (cd.hasOwn) owns.push(cd.own[0], sx, sy, ex - sx, ey - sy);
         }
       }
 
-      let detailGlow = null; // close-up sprites replace the flat tiles
-      if (z >= Cn.DETAIL_ZOOM) detailGlow = WB.Detail.drawTiles(ctx, x0, y0, z, w, h, frame);
       for (let i = 0; i < owns.length; i += 5) ctx.drawImage(owns[i], 0, 0, C, C, owns[i + 1], owns[i + 2], owns[i + 3], owns[i + 4]);
-      WB.Detail.drawBuildings(ctx, x0, y0, z, w, h);
-      if (WB.Creatures.list.length) WB.Detail.drawCreatures(ctx, x0, y0, z, w, h, S.animTime);
+      WB.Objects.draw(ctx, x0, y0, z, w, h, S.animTime); // trees, buildings and creatures, sorted back to front
 
       for (const p of Fx.parts) { // sparks and smoke
         ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillStyle = p.c;
@@ -145,7 +169,7 @@
       if (night > 0) {
         ctx.fillStyle = 'rgba(6,12,50,' + night.toFixed(3) + ')'; ctx.fillRect(0, 0, w, h);
         ctx.globalAlpha = Math.min(1, night * 2.4); // lava and fire glow through the dark
-        const gl = detailGlow || glows;
+        const gl = glows;
         for (let i = 0; i < gl.length; i += 5) ctx.drawImage(gl[i], 0, 0, gl[i].width, gl[i].height, gl[i + 1], gl[i + 2], gl[i + 3], gl[i + 4]);
         ctx.globalAlpha = 1;
       }
