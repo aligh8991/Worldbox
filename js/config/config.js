@@ -4,7 +4,7 @@ window.WB = window.WB || {};
 WB.Config = Object.freeze({
   WORLD_SIZE: 512,          // tiles per side
   CHUNK: 64,                // tiles per render chunk (cached off-screen)
-  ZOOM_MIN: 0.6, ZOOM_MAX: 16,
+  ZOOM_MIN: 0.6, ZOOM_MAX: 24,
   BRUSH_MIN: 1, BRUSH_MAX: 20, BRUSH_START: 4,
   TICK_HZ: 8,               // simulation ticks per second
   DAY_LENGTH_S: 180,
@@ -13,7 +13,7 @@ WB.Config = Object.freeze({
   MAX_DPR: 2,
   FIRE: { LIFE_MIN: 6, LIFE_MAX: 14, SPREAD_FOREST: 0.12, SPREAD_GRASS: 0.05 },
   ANIM_FRAMES: 4, ANIM_FPS: 4,   // water, lava and fire animation
-  DETAIL_ZOOM: 8, DETAIL_MAX_TILES: 9000, SPRITE: 16,   // close-up sprite view
+  DETAIL_ZOOM: 4, DETAIL_MAX_TILES: 9000, SPRITE: 16,   // close-up sprite view
   HISTORY_MAX: 20, CREATURE_MAX: 1500,
   ERUPT: { HEADS: 6, LIFE: 40, MAX_HEADS: 80, COOL_MIN: 40, COOL_MAX: 90, IGNITE: 0.4 }
 });
